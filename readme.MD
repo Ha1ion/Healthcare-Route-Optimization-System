@@ -83,7 +83,7 @@ git pull origin main
 │   ├── /app/                        # Flask 應用核心
 │   │   ├── __init__.py              # App Factory (create_app)
 │   │   │
-│   │   ├── /api/                    # 【後端】API 路由 (Blueprints)
+│   │   ├── /api/                    # 【後端】API route (Blueprints)
 │   │   │   ├── routes_patients.py
 │   │   │   └── routes_optimize.py
 │   │   │
@@ -109,7 +109,7 @@ git pull origin main
 ├── /frontend/
 │   ├── /src/
 │   │   ├── /services/
-│   │   │   └── api.js               # 【前端】API 契約書
+│   │   │   └── api.js               # 【前端】API spec
 │   │   └── ...
 │   ├── Dockerfile
 │   ├── nginx.conf                   #  Nginx 反向代理設定
@@ -117,8 +117,8 @@ git pull origin main
 │   └── db.json                      # 【前端】假後端 (Mock API) 資料
 │
 └── /database/                       # 【資料庫】
-    ├── init_spatial.sql             # PostGIS: 建立空間資料表
-    └── init_graph.cypher            # Neo4j: 建立圖形節點與關係
+    ├── init_spatial.sql             #  PostGIS: 建立空間資料表
+    └── init_graph.cypher            #  Neo4j: 建立圖形節點與關係
 ```
 ---
 
@@ -126,7 +126,6 @@ git pull origin main
 
 ### Frontend
 
-- 負責 Docker 架構、前端實作、與 API 規格定義。
 - 撰寫 `docker-compose.yml`、`frontend/Dockerfile`、`backend/Dockerfile`、`frontend/nginx.conf`
 - 撰寫並維護 `api.js` 作為 API 契約書
 - 使用 `json-server` 建立假後端（`db.json`）
@@ -167,7 +166,7 @@ git pull origin main
 
 ---
 
-## 6. API spex
+## 6. API spec
 
 ### API 基礎路徑 (Base Path)
 **資料格式:** `application/json`
