@@ -1,18 +1,11 @@
 # 🏥 2025 ISA 6120 ADB 期末專案：醫療保健系統 (Healthcare System)
 
-# ⚠️ GitHub 協作注意事項 (Team Collaboration Guide)
-
-為了避免衝突與覆蓋別人修改，請**務必遵守以下 Git Flow 流程** 👇
-
-## 🚀 每次開始工作前
+## 大家記得每次都要先 pull
 ```bash
-git pull origin main        # 先同步最新版本
-git checkout -b feature/<your_name>-<feature>   # 開新分支
+git pull origin main
 ```
-
-
 ## 1. 專案總覽 (Overview)
-本專案旨在開發一個全面的醫療保健系統，以應對許多人在獲取醫療服務時面臨的地理或物理障礙。  
+本專案旨在開發一個全面的醫療保健系統，以應對許多人在獲取醫療服務時面臨的地理或物理障礙。
 系統將持續監測患者健康狀況，並整合**空間與圖形資料庫技術**，不僅提高患者福祉，同時也優化醫療服務提供者的營運效率。
 
 ---
@@ -23,32 +16,32 @@ git checkout -b feature/<your_name>-<feature>   # 開新分支
 
 #### 核心功能 (Mandatory)
 
-**FR1 - 空間資料庫 (Spatial DB):**  
+**FR1 - 空間資料庫 (Spatial DB):**
 必須管理患者和巡邏車的地理空間數據。
 
-- **FR1.1 (查詢)：**  
+- **FR1.1 (查詢)：**
   給定患者位置和時間，系統必須能識別負責該區域的巡邏車。
-- **FR1.2 (路徑規劃)：**  
+- **FR1.2 (路徑規劃)：**
   給定某日某區域的預約列表，系統必須能設計出最高效的拜訪路線。
-- **FR1.3 (GUI)：**  
+- **FR1.3 (GUI)：**
   必須提供一個圖形使用者介面（地圖），以視覺化方式展示查詢結果。
 
-**FR2 - 圖形資料庫 (Graph DB):**  
+**FR2 - 圖形資料庫 (Graph DB):**
 必須使用圖形資料庫（如 Neo4j）來表示實體（患者、醫生、巡邏車）之間的複雜關係。
 
-- **FR2.1 (排程)：**  
+- **FR2.1 (排程)：**
   必須能根據這些關係來安排資源和預約。
-- **FR2.2 (替代方案)：**  
+- **FR2.2 (替代方案)：**
   當有新的患者請求時，系統必須能顯示所有可能的替代預約方案。
 
 #### 即時功能 (Optional but Implemented)
 
-- **FR3 - 即時路況：**  
-  必須整合即時交通數據，以優化巡邏車的行駛時間。  
+- **FR3 - 即時路況：**
+  必須整合即時交通數據，以優化巡邏車的行駛時間。
   系統必須能根據交通擁堵或事故動態調整路線。
 
-- **FR4 - 緊急應變：**  
-  系統必須能處理緊急情況（如患者病情突變、車輛突發狀況）。  
+- **FR4 - 緊急應變：**
+  系統必須能處理緊急情況（如患者病情突變、車輛突發狀況）。
   系統在計算路線時，必須能考慮「急迫性」並優先選擇最快路線。
 
 ---
@@ -84,9 +77,9 @@ git checkout -b feature/<your_name>-<feature>   # 開新分支
 ```bash
 /healthcare-project/
 ├── .gitignore
-├── docker-compose.yml               # 【架構師】定義所有 7 個服務
+├── docker-compose.yml
 │
-├── /backend/                        # 【後端團隊】
+├── /backend/
 │   ├── /app/                        # Flask 應用核心
 │   │   ├── __init__.py              # App Factory (create_app)
 │   │   │
@@ -113,7 +106,7 @@ git checkout -b feature/<your_name>-<feature>   # 開新分支
 │   ├── Dockerfile                   # 【架構師】後端 Docker 映像檔
 │   └── requirements.txt             # 【後端】Python 依賴
 │
-├── /frontend/                       # 【前端】
+├── /frontend/
 │   ├── /src/
 │   │   ├── /services/
 │   │   │   └── api.js               # 【前端】API 契約書
@@ -131,7 +124,7 @@ git checkout -b feature/<your_name>-<feature>   # 開新分支
 
 ## 5. 團隊角色與職責 (R&R)
 
-### 角色 1：前端 & 架構師 (你)
+### Frontend
 **職責：**
 - 負責 Docker 架構、前端實作、與 API 規格定義。
 **任務：**
@@ -143,7 +136,7 @@ git checkout -b feature/<your_name>-<feature>   # 開新分支
 
 ---
 
-### 角色 2：後端整合者 (Backend Integrator)
+### Backend
 **職責：**
 負責 Flask API 開發與 Celery 串接。
 **任務：**
@@ -155,7 +148,7 @@ git checkout -b feature/<your_name>-<feature>   # 開新分支
 
 ---
 
-### 角色 3：資料庫專家 (Database Specialist)
+### Database
 **職責：**
 - 設計 PostGIS 與 Neo4j 架構、查詢邏輯。
 **任務：**
@@ -165,7 +158,7 @@ git checkout -b feature/<your_name>-<feature>   # 開新分支
 
 ---
 
-### 角色 4：Route 優化專家 (Algorithm Specialist)
+### Route Algorithm
 **職責：**
 - 撰寫 Celery 背景任務與演算法模組。
 **任務：**
@@ -178,7 +171,7 @@ git checkout -b feature/<your_name>-<feature>   # 開新分支
 
 ---
 
-## 6. API 規格書 (v1.0)
+## 6. API spex
 
 ### API 基礎路徑 (Base Path)
 **資料格式:** `application/json`
@@ -198,7 +191,7 @@ git checkout -b feature/<your_name>-<feature>   # 開新分支
 
 ---
 
-### 6.2 API 端點 (Endpoints)
+### 6.2 API Endpoints
 
 #### 🩺 A. 核心資料 (Core Data)
 
