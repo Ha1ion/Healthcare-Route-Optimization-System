@@ -125,9 +125,8 @@ git pull origin main
 ## 5. 團隊角色與職責 (R&R)
 
 ### Frontend
-**職責：**
+
 - 負責 Docker 架構、前端實作、與 API 規格定義。
-**任務：**
 - 撰寫 `docker-compose.yml`、`frontend/Dockerfile`、`backend/Dockerfile`、`frontend/nginx.conf`
 - 撰寫並維護 `api.js` 作為 API 契約書
 - 使用 `json-server` 建立假後端（`db.json`）
@@ -137,9 +136,8 @@ git pull origin main
 ---
 
 ### Backend
-**職責：**
-負責 Flask API 開發與 Celery 串接。
-**任務：**
+
+- 負責 Flask API 開發與 Celery 串接。
 - 實作所有 `api.js` 定義的路由
 - 呼叫 Celery 任務 `.delay()`
 - 實作 `GET /api/task-result/:task_id` 查詢進度
@@ -149,9 +147,8 @@ git pull origin main
 ---
 
 ### Database
-**職責：**
+
 - 設計 PostGIS 與 Neo4j 架構、查詢邏輯。
-**任務：**
 - 撰寫 `.sql` 與 `.cypher` 腳本
 - 在 `/spatial/queries.py` 與 `/graph/queries.py` 中實作查詢
 - 供後端與演算法模組呼叫
@@ -159,9 +156,8 @@ git pull origin main
 ---
 
 ### Route Algorithm
-**職責：**
+
 - 撰寫 Celery 背景任務與演算法模組。
-**任務：**
 - 在 `/tasks/` 下實作：
   - `routing.py`: 最佳路徑演算法 (FR1.2)
   - `emergency.py`: 緊急調度演算法 (FR4)
@@ -201,7 +197,7 @@ git pull origin main
 | **GET** | `/api/patients/{id}` | 獲取單一病患資料 | None | `{"id":1,"name":"...","appointments":[...]}` |
 | **POST** | `/api/patients` | 新增病患 | `{"name":"...","location":{...}}` | `{"id":2,"name":"..."}` |
 | **GET** | `/api/patrol-cars` | 獲取所有巡邏車狀態 | None | `[{"id":"car-001","status":"idle","location":{...}}]` |
-| **GET** | `/api/appointments` | 獲取預約清單 (可依日期) | `?date=YYYY-MM-DD` | `[{"id":101,"time":"..."}]` |
+| **GET** | `/api/appointments` | 獲取預約清單 (可依日期) | `(Query Params)``?date=YYYY-MM-DD` | `[{"id":101,"time":"..."}]` |
 | **POST** | `/api/appointments` | 新增預約 | `{"patient_id":1,"doctor_id":5,"time":"..."}` | `{"id":102,"status":"scheduled"}` |
 
 ---
@@ -210,7 +206,7 @@ git pull origin main
 
 | 方法 | 路徑 | 描述 | Request Body | 回傳範例 |
 |------|------|------|---------------|-----------|
-| **GET** | `/api/spatial/coverage` | 查詢特定地點/時間的負責車輛 | `?lat=...&lon=...&time=...` | `{"car_id":"car-002","eta_minutes":15}` |
+| **GET** | `/api/spatial/coverage` | 查詢特定地點/時間的負責車輛 | `(Query Params)``?lat=...&lon=...&time=...` | `{"car_id":"car-002","eta_minutes":15}` |
 | **POST** | `/api/graph/alternatives` | 查詢替代預約方案 | `{"patient_id":1,"requested_time":"..."}` | `[{"doctor":{...},"car":{...},"slot":"..."}]` |
 
 ---
@@ -221,7 +217,7 @@ git pull origin main
 |------|------|------|---------------|-----------|
 | **POST** | `/api/optimize/route` | 啟動路線優化任務 | `{"appointments":[101,102],"car_id":"car-001"}` | `{"task_id":"xyz-123-abc"}` |
 | **POST** | `/api/optimize/emergency` | 處理緊急調度 | `{"patient_id":2,"urgency":"critical"}` | `{"task_id":"def-456-ghi"}` |
-| **GET** | `/api/task-result/{task_id}` | 查詢任務結果 | None | `{"status":"PENDING"}` 或 `{"status":"SUCCESS","result":{...}}` |
+| **GET** | `/api/task-result/{task_id}` | 查詢任務結果 | None | `(計算中) {"status": "PENDING"}（已完成） {"status": "SUCCESS", "result": { ...GeoJSON LineString... }}（失敗） {"status": "FAILURE", "error": "..."}` |
 
 ---
 
