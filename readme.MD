@@ -94,16 +94,16 @@ git pull origin main
 │   │   │   └── queries.py
 │   │   │
 │   │   ├── /tasks/                  # 【Route 優化】演算法 (Celery 任務)
-│   │   │   ├── routing.py           # (FR1.2) 最佳路徑演算法
-│   │   │   ├── emergency.py         # (FR4)   緊急調度演算法
-│   │   │   └── traffic.py           # (FR3)   即時路況抓取任務
+│   │   │   ├── routing.py           #  (FR1.2) 最佳路徑演算法
+│   │   │   ├── emergency.py         #  (FR4)   緊急調度演算法
+│   │   │   └── traffic.py           #  (FR3)   即時路況抓取任務
 │   │   │
-│   │   ├── config.py                # 設定檔 (環境變數)
-│   │   └── extensions.py            # 初始化 Celery, DB
+│   │   ├── config.py                #  設定檔 (環境變數)
+│   │   └── extensions.py            #  初始化 Celery, DB
 │   │
-│   ├── celery_worker.py             # Celery Worker 進入點
-│   ├── run.py                       # Flask 伺服器進入點
-│   ├── Dockerfile                   # 【架構師】後端 Docker 映像檔
+│   ├── celery_worker.py             #  Celery Worker 進入點
+│   ├── run.py                       #  Flask 伺服器進入點
+│   ├── Dockerfile
 │   └── requirements.txt             # 【後端】Python 依賴
 │
 ├── /frontend/
@@ -111,8 +111,8 @@ git pull origin main
 │   │   ├── /services/
 │   │   │   └── api.js               # 【前端】API 契約書
 │   │   └── ...
-│   ├── Dockerfile                   # 【架構師】前端 Nginx 映像檔
-│   ├── nginx.conf                   # 【架構師】Nginx 反向代理設定
+│   ├── Dockerfile
+│   ├── nginx.conf                   #  Nginx 反向代理設定
 │   ├── package.json
 │   └── db.json                      # 【前端】假後端 (Mock API) 資料
 │
@@ -122,7 +122,7 @@ git pull origin main
 ```
 ---
 
-## 5. 團隊角色與職責 (R&R)
+## 5. 分工
 
 ### Frontend
 
