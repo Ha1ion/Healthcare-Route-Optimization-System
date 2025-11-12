@@ -1,0 +1,80 @@
+import axios from 'axios';
+// 1. 建立一個共用的 Axios "Client"
+const apiClient = axios.create({
+  /**
+   * 這是 API 的基礎路徑
+   * * 我們會啟動 json-server 在 3001 port，所以我們指向它。
+   * 當後端同學準備好後，我們再把它改成 Vite 的代理路徑 '/api'
+   */
+  baseURL: 'http://localhost:3001', 
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+// 2. 實作 API Spec (把 Spec 翻譯成函式)
+/**
+ * 🩺 A. 核心資料 (Core Data)
+ */
+export const getPatients = () => apiClient.get('/patients');
+
+export const getPatientById = (id) => apiClient.get(`/patients/${id}`);
+
+export const createPatient = (patientData) => apiClient.post('/patients', patientData);
+
+export const getPatrolCars = () => apiClient.get('/patrol-cars');
+
+export const getDoctors = () => apiClient.get('/doctors');
+
+export const getAppointments = (date) => {
+  if (date) {
+    return apiClient.get('/appointments', { params: { date } });
+  }
+  return apiClient.get('/appointments');
+};
+
+export const createAppointment = (appointmentData) => apiClient.post('/appointments', appointmentData);
+
+
+/**
+ * 📍 B. 資料庫查詢 API (DB Query APIs)
+ */
+export const getSpatialCoverage = (lat, lon, time) => {
+  // json-server 不太會處理 query params，所以我們直接抓固定的假資料
+  return apiClient.get('/spatial-coverage');
+};
+
+export const getGraphAlternatives = (patientId, requestedTime) => {
+  // json-server 不太會處理 POST，所以我們用 GET 抓固定的假資料
+  return apiClient.get('/graph-alternatives');
+};
+
+
+/**
+ * ⚙️ C. 非同步任務 API (Async Task APIs)
+ */
+export const requestRouteOptimization = (appointmentIds, carId) => {
+  // json-server 不會真的執行 Celery，所以我們用 GET 抓固定的假 task_id
+  return apiClient.get('/optimize-route');
+};
+
+export const requestEmergencyOptimization = (patientId, urgency) => {
+  return apiClient.get('/optimize-emergency');
+};
+
+export const getTaskResult = (taskId) => {
+  // 我們總是回傳固定的 "SUCCESS" 結果，用於測試
+  return apiClient.get('/task-result');
+};
+
+
+/**
+ * 🚦 D. 即時數據 API (Real-Time Data APIs)
+ */
+export const getTraffic = () => apiClient.get('/traffic');
+
+export const updatePatrolCarStatus = (carId, statusData) => apiClient.put(`/patrol-cars/${carId}`, statusData);
+
+export const reportPatientCondition = (patientId, conditionData) => {
+  // 這裡我們用 PATCH 來更新病患的部分資料
+  return apiClient.patch(`/patients/${patientId}`, conditionData);
+};

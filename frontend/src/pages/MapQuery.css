@@ -1,0 +1,54 @@
+/* frontend/src/pages/MapQuery.css */
+
+.map-query-box {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  width: 300px;
+  background-color: #ffffff;
+  z-index: 401; /* 必須高於地圖 */
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.map-query-box h4 {
+  margin-top: 0;
+}
+
+.map-query-box p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  margin-bottom: 15px;
+}
+
+.input-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  color: var(--text-secondary);
+}
+
+.input-group input {
+  border: none;
+  background: none;
+  outline: none;
+  width: 100%;
+}
+
+.input-group svg {
+  font-size: 16px;
+}
+
+/* 讓 input[type="time"] 看起來一致 */
+input[type="time"] {
+  font-family: inherit;
+  font-size: 14px;
+}

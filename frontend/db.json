@@ -1,0 +1,96 @@
+{
+  "patients": [
+    {
+      "id": 1,
+      "name": "王大明",
+      "location": {
+        "type": "Point",
+        "coordinates": [120.643, 24.163]
+      }
+    },
+    {
+      "id": 2,
+      "name": "陳小美",
+      "location": {
+        "type": "Point",
+        "coordinates": [120.643, 24.137]
+      }
+    }
+  ],
+  "patrol-cars": [
+    {
+      "id": "car-001",
+      "status": "idle",
+      "location": {
+        "type": "Point",
+        "coordinates": [120.673, 24.147]
+      }
+    },
+    {
+      "id": "car-002",
+      "status": "busy",
+      "location": {
+        "type": "Point",
+        "coordinates": [120.693, 24.183]
+      }
+    }
+  ],
+  "appointments": [
+    {
+      "id": 101,
+      "patient_id": 1,
+      "doctor_id": 5,
+      "time": "2025-11-12T14:00:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 102,
+      "patient_id": 2,
+      "doctor_id": 3,
+      "time": "2025-11-12T15:00:00Z",
+      "status": "scheduled"
+    }
+  ],
+  "doctors": [
+    { "id": 1, "name": "李醫師", "specialty": "心臟科", "status": "available" },
+    { "id": 2, "name": "林醫師", "specialty": "內科", "status": "busy" },
+    { "id": 3, "name": "王醫師", "specialty": "外科", "status": "available" }
+  ],
+  "spatial-coverage": {
+    "car_id": "car-002",
+    "eta_minutes": 15
+  },
+  "graph-alternatives": [
+    {
+      "doctor": { "id": 5, "name": "Dr. Lee" },
+      "car": { "id": "car-001", "name": "巡邏車1號" },
+      "available_slot": "2025-11-12T16:00:00Z"
+    }
+  ],
+  "optimize-route": {
+    "task_id": "mock-task-xyz-123"
+  },
+  "optimize-emergency": {
+    "task_id": "mock-task-abc-987"
+  },
+  "task-result": {
+    "status": "SUCCESS",
+    "result": {
+      "type": "LineString",
+      "coordinates": [
+        [120.643, 24.163],
+        [120.643, 24.137],
+        [120.673, 24.147]
+      ]
+    }
+  },
+  "traffic": {
+    "segments": [
+      {
+        "path": [[120.643, 24.163], [120.643, 24.137]],
+        "status": "HEAVY_TRAFFIC"
+      }
+    ]
+  }
+  
+}

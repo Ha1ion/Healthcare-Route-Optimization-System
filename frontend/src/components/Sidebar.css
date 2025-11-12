@@ -1,0 +1,159 @@
+.sidebar {
+  width: var(--sidebar-width);
+  height: 100vh;
+  background-color: var(--bg-primary);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+/* --- 1. 頂部 Logo --- */
+.sidebar-header {
+  padding-bottom: 20px;
+}
+.logo-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo {
+  font-size: 24px;
+}
+.logo-title h3 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text-primary);
+}
+.project-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding-left: 34px; /* 對齊標題 */
+}
+
+/* --- 2. 新增按鈕 & 搜尋 --- */
+.sidebar-actions {
+  padding-top: 20px;
+  border-top: 1px solid var(--border-color);
+}
+.btn-add-report {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  background-color: var(--brand-primary);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-add-report:hover {
+  background-color: #0056b3;
+}
+.search-box {
+  display: flex;
+  align-items: center;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-top: 16px;
+  color: var(--text-secondary);
+}
+.search-box input {
+  border: none;
+  background: none;
+  outline: none;
+  margin-left: 8px;
+  width: 100%;
+}
+
+/* --- 3. 導航連結 --- */
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 24px;
+  flex-grow: 1; /* 關鍵：推動底部元件到底部 */
+}
+.sidebar-nav a {
+  text-decoration: none;
+  color: var(--text-link);
+  padding: 10px 12px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.sidebar-nav a:hover {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+}
+/* 當前選中的頁面 (NavLink 的 'active' class) */
+.sidebar-nav a.active {
+  background-color: var(--brand-light);
+  color: var(--brand-primary);
+}
+.sidebar-nav a svg {
+  font-size: 18px;
+}
+
+/* --- 4. 底部 --- */
+.sidebar-footer {
+  margin-top: 24px;
+}
+.footer-link {
+  text-decoration: none;
+  color: var(--text-link);
+  padding: 10px 12px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.footer-link:hover {
+  background-color: var(--bg-secondary);
+}
+.footer-link svg {
+  font-size: 18px;
+}
+
+/* 使用者資訊 */
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  margin-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+.user-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.user-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.user-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.user-email {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
