@@ -11,10 +11,40 @@ const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
 });
+// aaaaaaaaaa
+const vrpClient = axios.create({
+  baseURL: 'http://localhost:8000',   
+  headers: { 'Content-Type': 'application/json' },
+});
+
 // 2. 實作 API Spec (把 Spec 翻譯成函式)
 /**
  * 🩺 A. 核心資料 (Core Data)
  */
+
+// ======================
+// VRP BACKEND (FastAPI)
+// ======================
+
+export const vrpGetState = () => vrpClient.get('/state');
+
+export const vrpStatus = () => vrpClient.get('/status');
+
+export const vrpRebuildRoutes = (numCars = 6, numPatients = 12, useApi = true) =>
+  vrpClient.post('/rebuild_routes', {
+    num_cars: numCars,
+    num_patients: numPatients,
+    use_api: useApi,
+  });
+
+export const vrpSetPatientsAndBuildRoutes = (payload) =>
+  vrpClient.post('/set_patients_and_build_routes', payload);
+
+export const vrpAddEmergency = (lat, lon, level = 'critical') =>
+  vrpClient.post('/add_emergency', { lat, lon, level });
+
+export const vrpRandomNearDepot = () => vrpClient.get('/random_near_depot');
+// aaaaaaaaaa
 export const getPatients = () => apiClient.get('/patients');
 
 export const getPatientById = (id) => apiClient.get(`/patients/${id}`);

@@ -1,12 +1,28 @@
-import React, { useState, useRef } from 'react';
-import { MapContainer, TileLayer, CircleMarker, Popup, Tooltip, useMapEvents, Marker } from 'react-leaflet';
-// 【修正】我們把 LuCrosshairs 改成 LuCrosshair (單數)
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  MapContainer,
+  TileLayer,
+  CircleMarker,
+  Popup,
+  Tooltip,
+  useMapEvents,
+  Marker,
+  Polyline
+} from 'react-leaflet';
 import { LuSearch, LuClock, LuMap, LuLayers, LuCrosshair, LuSettings } from 'react-icons/lu';
 import './MapQuery.css';
 import { Icon } from 'leaflet';
 import markerIconPng from 'leaflet/dist/images/marker-icon.png';
 
-// 地圖圖磚 (Tile Layers) 的 URL
+
+// === IMPORT VRP API ===
+import {
+  vrpGetState,
+  vrpAddEmergency,
+  vrpRandomNearDepot,
+} from '../services/api';  // sesuaikan path
+
+// Tile layers
 const tileLayers = {
   standard: {
     url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -18,14 +34,14 @@ const tileLayers = {
   }
 };
 
-// 修正 Leaflet 的 Marker 圖示
+// Marker icon
 const userIcon = new Icon({
   iconUrl: markerIconPng,
   iconSize: [25, 41],
   iconAnchor: [12, 41]
 });
 
-// 範例資料點 (台中市)
+// Dummy dataPoints (boleh tetap dipakai sebagai overlay indikator lain)
 const dataPoints = [
   { pos: [24.163, 120.643], val: 320, name: "台中市 - 西屯區" },
   { pos: [24.137, 120.643], val: 500, name: "台中市 - 南屯區" },
@@ -34,7 +50,9 @@ const dataPoints = [
   { pos: [24.120, 120.670], val: 154, name: "國立中興大學" },
 ];
 
-// 地圖點擊元件
+const carColors = ["blue","purple","darkgreen","cadetblue","black","brown","darkred","darkblue"];
+
+// Map click handler
 const MapClickHandler = ({ onMapClick }) => {
   useMapEvents({
     click(e) {
@@ -44,22 +62,55 @@ const MapClickHandler = ({ onMapClick }) => {
   return null;
 };
 
-// 主要的地圖頁面元件
 const MapPage = () => {
   const mapCenter = [24.155, 120.67];
   const mapRef = useRef(null); 
 
-  // --- State (狀態) 管理 ---
+  // --- UI state ---
   const [queryLocation, setQueryLocation] = useState(null);
   const [userLocation, setUserLocation] = useState(null);
   const [showDataPoints, setShowDataPoints] = useState(true);
   const [currentLayer, setCurrentLayer] = useState('standard');
 
-  // --- 查詢框 (FR1.1) ---
+  // --- VRP state dari backend ---
+  const [vrpState, setVrpState] = useState(null);
+  const [autoAnimate, setAutoAnimate] = useState(true);  // true = polling otomatis
+  const [loadingVrp, setLoadingVrp] = useState(false);
+
+  // ==== FETCH VRP STATE + POLLING UNTUK ANIMASI ====
+  useEffect(() => {
+    let intervalId = null;
+
+    const fetchState = async () => {
+      try {
+        setLoadingVrp(true);
+        const resp = await vrpGetState();
+        setVrpState(resp.data);
+      } catch (err) {
+        console.error('Gagal fetch VRP state:', err);
+      } finally {
+        setLoadingVrp(false);
+      }
+    };
+
+    // initial load
+    fetchState();
+
+    if (autoAnimate) {
+      intervalId = setInterval(fetchState, 1000); // poll tiap 1 detik
+    }
+
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [autoAnimate]);
+
+  // --- FR1.1 Query button (sementara hanya alert) ---
   const handleMapClick = (latlng) => {
     console.log('Map clicked:', latlng);
     setQueryLocation(latlng);
   };
+
   const handleQuery = () => {
     if (!queryLocation) {
       alert('請先在地圖上點擊一個位置！');
@@ -68,15 +119,12 @@ const MapPage = () => {
     alert(`(FR1.1 查詢)\n地點: ${queryLocation.lat.toFixed(4)}, ${queryLocation.lng.toFixed(4)}`);
   };
 
-  // --- 地圖控制按鈕的功能 ---
-
-  // 功能 1：切換地圖風格 (🗺️)
+  // --- Map controls ---
   const handleToggleLayer = () => {
     const nextLayer = currentLayer === 'standard' ? 'toner' : 'standard';
     setCurrentLayer(nextLayer);
   };
 
-  // 功能 2：定位使用者 (📍)
   const handleLocateUser = () => {
     if (!navigator.geolocation) {
       alert("你的瀏覽器不支援地理定位");
@@ -101,16 +149,35 @@ const MapPage = () => {
     );
   };
 
-  // 功能 3：切換資料點 (⚙️)
   const handleToggleDataPoints = () => {
     setShowDataPoints(!showDataPoints);
   };
 
+  // (Opsional) contoh: klik tombol untuk menambah emergency random dekat depot
+  const handleAddRandomEmergency = async () => {
+    try {
+      const resp = await vrpRandomNearDepot();
+      const { lat, lon } = resp.data;
+      await vrpAddEmergency(lat, lon, 'critical');
+      // force refresh state sekali
+      const s = await vrpGetState();
+      setVrpState(s.data);
+    } catch (err) {
+      console.error('Gagal add emergency:', err);
+    }
+  };
+
+  // Ambil data VRP untuk digambar
+  const depot = vrpState?.depot || [24.1477, 120.6736];
+  const patients = vrpState?.patients || [];
+  const carSeqPositions = vrpState?.car_seq_positions || [];
+  const carPositions = vrpState?.car_positions || [];
+  const carProgress = vrpState?.car_progress || [];
 
   return (
     <div className="map-page-container">
 
-      {/* 查詢框 (不變) */}
+      {/* Query box */}
       <div className="map-query-box">
         <h4>空間查詢 (FR1.1)</h4>
         <p>請先在地圖上點擊一個位置，然後輸入時間並查詢。</p>
@@ -130,19 +197,46 @@ const MapPage = () => {
         <button className="btn-primary" onClick={handleQuery}>
           <LuSearch /> 查詢負責車輛
         </button>
+
+        <hr />
+
+        <p style={{ fontSize: 12, marginBottom: 4 }}>VRP 模擬狀態：</p>
+        <ul style={{ fontSize: 11, marginTop: 0 }}>
+          <li>Patients: {patients.length}</li>
+          <li>Cars: {carPositions.length}</li>
+          <li>Auto animate: {autoAnimate ? 'ON' : 'OFF'}</li>
+          <li>{loadingVrp ? '更新中...' : ''}</li>
+        </ul>
+        <button
+          className="btn-secondary"
+          style={{ marginTop: 4, fontSize: 12 }}
+          onClick={() => setAutoAnimate(!autoAnimate)}
+        >
+          {autoAnimate ? 'Pause Animation' : 'Resume Animation'}
+        </button>
+
+        <button
+          className="btn-secondary"
+          style={{ marginTop: 4, fontSize: 12 }}
+          onClick={handleAddRandomEmergency}
+        >
+          + Add Random Emergency (Demo)
+        </button>
       </div>
 
-      {/* 右上角的地圖控制 (已更新) */}
+      {/* Map controls (top-right) */}
       <div className="map-controls">
         <button onClick={handleToggleLayer} title="切換地圖風格">
           <LuLayers />
         </button>
         <button onClick={handleLocateUser} title="定位到我的位置">
-          {/* 【修正】這裡也同步修改 */}
           <LuCrosshair />
         </button>
-        <button onClick={handleToggleDataPoints} title="切換資料點" 
-                className={!showDataPoints ? 'controls-disabled' : ''}>
+        <button
+          onClick={handleToggleDataPoints}
+          title="切換資料點"
+          className={!showDataPoints ? 'controls-disabled' : ''}
+        >
           <LuSettings />
         </button>
       </div>
@@ -161,19 +255,61 @@ const MapPage = () => {
         />
         
         <MapClickHandler onMapClick={handleMapClick} />
-        
-        {queryLocation && (
-          <CircleMarker center={queryLocation} radius={8} pathOptions={{ color: 'red' }}>
-            <Popup>查詢地點</Popup>
-          </CircleMarker>
-        )}
 
+        {/* Depot marker */}
+        <Marker position={depot} icon={userIcon}>
+          <Popup>Depot / Hospital</Popup>
+        </Marker>
+
+        {/* Patients (dari backend VRP) */}
+        {patients.map((p) => {
+          const [lat, lon] = p.location; // FastAPI mengirim list [lat, lon]
+          const emergency = p.emergency || 'normal';
+          const color = emergency === 'normal' ? 'green' : (emergency === 'urgent' ? 'orange' : 'red');
+          return (
+            <CircleMarker
+              key={`patient-${p.id}`}
+              center={[lat, lon]}
+              radius={6}
+              pathOptions={{ color, fillColor: color, fillOpacity: 0.9 }}
+            >
+              <Popup>
+                Patient {p.id} ({emergency})
+              </Popup>
+            </CircleMarker>
+          );
+        })}
+
+        {/* Car routes (polyline sisa rute) */}
+        {carSeqPositions.map((seq, ci) => {
+          if (!seq || seq.length < 2) return null;
+          const color = carColors[ci % carColors.length];
+          const prog = carProgress[ci] || 0;
+          const remaining = seq.slice(Math.min(prog, seq.length - 1));
+          if (remaining.length < 2) return null;
+          return (
+            <Polyline
+              key={`route-${ci}`}
+              positions={remaining}
+              pathOptions={{ color, weight: 3, opacity: 0.9 }}
+            />
+          );
+        })}
+
+        {/* Car markers */}
+        {carPositions.map((pos, ci) => (
+          <Marker key={`car-${ci}`} position={pos} icon={userIcon}>
+            <Popup>Car {ci}</Popup>
+          </Marker>
+        ))}
+
+        {/* Dummy data overlay (tetap bisa dipakai) */}
         {showDataPoints && dataPoints.map(point => (
           <CircleMarker
             key={point.name}
             center={point.pos}
             radius={15} 
-            pathOptions={{ color: '#3388ff', fillColor: '#3388ff', fillOpacity: 0.8 }}
+            pathOptions={{ color: '#3388ff', fillColor: '#3388ff', fillOpacity: 0.3 }}
           >
             <Popup><b>{point.name}</b><br />數值: {point.val}</Popup>
             <Tooltip permanent direction="center" className="map-label">
@@ -182,6 +318,7 @@ const MapPage = () => {
           </CircleMarker>
         ))}
 
+        {/* User location marker */}
         {userLocation && (
           <Marker position={userLocation} icon={userIcon}>
             <Popup>你的位置</Popup>
