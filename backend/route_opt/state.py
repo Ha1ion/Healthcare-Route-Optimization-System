@@ -1,5 +1,5 @@
 import time
-from .config import DEPOT_COORD
+from config import DEPOT_COORD
 
 state = {
     'patients': [],

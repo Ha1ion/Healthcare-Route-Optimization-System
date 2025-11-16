@@ -1,10 +1,10 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from .state import state, generate_mock_patients, generate_mock_cars
-from .utils import cached_distance_matrix, cached_directions, haversine_km
-from .solver import solve_vrp
-from .config import DEPOT_COORD
-from .models import PatientBatchRequest
+from state import state, generate_mock_patients, generate_mock_cars
+from utils import cached_distance_matrix, cached_directions, haversine_km
+from solver import solve_vrp
+from config import DEPOT_COORD
+from models import PatientBatchRequest
 import time
 import threading
 from pydantic import BaseModel
@@ -138,7 +138,7 @@ def add_emergency(req: EmergencyRequest):
     state['patients'].append(new_patient)
 
     # cari mobil terdekat dari posisi saat ini
-    from .utils import haversine_km
+    from utils import haversine_km
     car_positions = state.get("car_positions", [])
     if not car_positions:
         raise HTTPException(status_code=400, detail="No cars available")
@@ -194,7 +194,7 @@ def update_routes(num_cars=None):
         routes = solve_vrp(tmat, num_vehicles=num_vehicles)
         if not routes:
             # fallback jika solver gagal
-            from .solver import solve_vrp_greedy
+            from solver import solve_vrp_greedy
             routes = solve_vrp_greedy(tmat, num_vehicles=num_vehicles)
         state['routes'] = routes
 
@@ -240,7 +240,7 @@ def update_single_car_route(car_index, new_patient):
       pasien critical cenderung dilayani lebih cepat.
     """
     try:
-        from .config import DEPOT_COORD
+        from config import DEPOT_COORD
 
         cars = state['cars']
         patients = state['patients']
@@ -402,7 +402,7 @@ def _update_served_for_car(ci):
 
 def move_cars_step():
     try:
-        from .config import DEPOT_COORD
+        from config import DEPOT_COORD
 
         for ci, seq in enumerate(state['car_seq_positions']):
             if not seq:

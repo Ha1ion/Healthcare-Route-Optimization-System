@@ -1,7 +1,7 @@
 import polyline, googlemaps
 from cachetools import TTLCache, cached
 from math import radians, cos, sin, asin, sqrt
-from .config import GOOGLE_MAPS_API_KEY
+from config import GOOGLE_MAPS_API_KEY
 
 gmaps = googlemaps.Client(key=GOOGLE_MAPS_API_KEY) if GOOGLE_MAPS_API_KEY else None
 DM_CACHE = TTLCache(maxsize=512, ttl=3600)
