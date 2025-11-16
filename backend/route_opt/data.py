@@ -4,7 +4,7 @@ VRP_BACKEND_URL = "http://localhost:8000/set_patients_and_build_routes"
 
 payload = {
     "use_api": True,
-    "num_cars": 4,
+    "num_cars": 6,
     "patients": [
         {
             "id": 1,

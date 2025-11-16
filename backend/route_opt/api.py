@@ -27,6 +27,7 @@ class RebuildRequest(BaseModel):
     use_api: bool = True
     num_cars: int = 6
     num_patients: int = 12
+    traffic_model: str = "best_guess"   # "best_guess" | "pessimistic" | "optimistic"
 
 class EmergencyRequest(BaseModel):
     lat: float
@@ -51,14 +52,15 @@ def get_state():
 
 @app.post("/rebuild_routes")
 def rebuild_routes(req: RebuildRequest):
-    """
-    Reset semua data dan bangun ulang pasien + mobil sesuai parameter dari frontend.
-    """
     num_cars = req.num_cars
     num_patients = req.num_patients
     use_api = req.use_api
+    traffic_model = req.traffic_model
 
-    print(f"🧱 Rebuilding routes — cars={num_cars}, patients={num_patients}, use_api={use_api}")
+    print(
+        f"🧱 Rebuilding routes — cars={num_cars}, patients={num_patients}, "
+        f"use_api={use_api}, traffic_model={traffic_model}"
+    )
 
     state['patients'] = generate_mock_patients(num_patients)
     state['cars'] = generate_mock_cars(num_cars)
@@ -66,7 +68,10 @@ def rebuild_routes(req: RebuildRequest):
     state['car_positions'] = []
     state['car_seq_positions'] = []
     state['car_progress'] = [0] * num_cars
+    state['served_nodes'] = [set() for _ in range(num_cars)]
     state['last_update'] = time.time()
+    state['traffic_model'] = traffic_model      # <--- simpan
+    state['use_api'] = use_api                  # <--- simpan
 
     update_routes(num_cars=num_cars)
     return {"routes": state['routes'], "ok": True}
@@ -77,11 +82,13 @@ def set_patients_and_build_routes(req: PatientBatchRequest):
     Dipanggil oleh backend utama:
     - Mengirim daftar pasien dalam bentuk JSON
     - Mengatur jumlah mobil
+    - Mengatur pengaturan traffic (use_api + traffic_model)
     - Langsung hitung ulang rute berdasarkan pasien tersebut
     """
     try:
         num_cars = req.num_cars
-        use_api = req.use_api  # saat ini belum dipakai, tapi bisa dipakai untuk switch gmaps/haversine
+        use_api = req.use_api
+        traffic_model = req.traffic_model   # <--- AMBIL DARI REQUEST
 
         # Konversi input ke format internal state
         patients = []
@@ -98,10 +105,15 @@ def set_patients_and_build_routes(req: PatientBatchRequest):
         state['car_positions'] = []
         state['car_seq_positions'] = []
         state['car_progress'] = [0] * num_cars
+        state['served_nodes'] = [set() for _ in range(num_cars)]
         state['last_update'] = time.time()
         state['depot'] = DEPOT_COORD
 
-        # Hitung rute
+        # 🔴 BAGIAN PENTING: simpan setting traffic ke state
+        state['traffic_model'] = traffic_model    # <---
+        state['use_api'] = use_api                # <---
+
+        # Hitung rute (nanti update_routes akan baca traffic_model & use_api dari state)
         update_routes(num_cars=num_cars)
 
         return {
@@ -174,7 +186,9 @@ def update_routes(num_cars=None):
             return
 
         # Hitung matriks jarak
-        tmat = cached_distance_matrix(locs, locs)
+        traffic_model = state.get('traffic_model', 'best_guess')
+        use_api = state.get('use_api', True)
+        tmat = cached_distance_matrix(locs, locs, traffic_model=traffic_model, use_api=use_api)
 
         # Panggil solver VRP
         routes = solve_vrp(tmat, num_vehicles=num_vehicles)
@@ -217,112 +231,203 @@ def update_routes(num_cars=None):
 
 def update_single_car_route(car_index, new_patient):
     """
-    Mobil terdekat akan melakukan detour (belok sementara) ke pasien emergency,
-    lalu melanjutkan rutenya semula.
+    Tambahkan 1 pasien emergency baru ke rute mobil tertentu.
+
+    - Menggunakan best-insertion heuristic: cari posisi sisip yang
+      menambah biaya paling kecil.
+    - JIKA pasien baru level 'critical', maka posisi sisip dibatasi
+      hanya di bagian awal rute (misalnya 2–3 leg pertama), sehingga
+      pasien critical cenderung dilayani lebih cepat.
     """
     try:
+        from .config import DEPOT_COORD
+
         cars = state['cars']
         patients = state['patients']
         routes = state['routes']
+
+        if not routes or car_index >= len(routes):
+            return  # tidak ada rute untuk mobil ini
+
+        # Lokasi: index 0 = depot, 1..N = pasien
         locs = [DEPOT_COORD] + [p['location'] for p in patients]
-        tmat = cached_distance_matrix(locs, locs)
 
-        # posisi saat ini mobil
-        car_pos = state['car_positions'][car_index]
-        current_seq = state['car_seq_positions'][car_index]
-        current_route = routes[car_index]
+        # Setting traffic
+        traffic_model = state.get('traffic_model', 'best_guess')
+        use_api = state.get('use_api', True)
 
-        # node baru = id pasien terakhir (index sesuai daftar patients)
-        new_node = len(patients) - 1
-        emergency_loc = new_patient["location"]
+        # Matriks biaya
+        tmat = cached_distance_matrix(locs, locs, traffic_model=traffic_model, use_api=use_api)
 
-        # cari waypoint berikutnya yang belum dilewati
-        progress = state['car_progress'][car_index]
-        if progress < len(current_seq):
-            next_target = current_seq[-1]  # default tujuan akhir
-            # cari waypoint terdekat di sisa rute
-            min_d = float('inf')
-            for wp in current_seq[progress:]:
-                d = haversine_km(car_pos, wp)
-                if d < min_d:
-                    min_d = d
-                    next_target = wp
-        else:
-            next_target = DEPOT_COORD
+        # Node index emergency baru
+        new_node = len(patients)
 
-        # buat rute baru sementara: posisi sekarang -> emergency -> next_target
-        seq_detour = cached_directions(car_pos, emergency_loc)
-        seq_detour += cached_directions(emergency_loc, next_target)
+        # ----- ambil rute & pasien yang sudah dikunjungi -----
+        original_route = routes[car_index]  # misal: [0, 3, 5, 2, 0]
+        served_list = state.get('served_nodes') or []
+        served = served_list[car_index] if car_index < len(served_list) else set()
 
-        # lalu sambungkan dengan sisa rute lama dari titik itu ke akhir
-        detour_end_seq = []
-        try:
-            next_index = current_seq.index(next_target)
-            detour_end_seq = current_seq[next_index+1:]
-        except ValueError:
-            pass
+        # Buang node yang sudah served (kecuali depot 0)
+        filtered_route = [node for node in original_route if (node == 0 or node not in served)]
 
-        new_seq = seq_detour + detour_end_seq
+        # Pastikan selalu mulai & berakhir di depot
+        if not filtered_route or filtered_route[0] != 0:
+            filtered_route = [0] + filtered_route
+        if filtered_route[-1] != 0:
+            filtered_route = filtered_route + [0]
 
-        # update state hanya untuk mobil ini
-        state['car_seq_positions'][car_index] = new_seq
-        state['car_progress'][car_index] = 0  # mulai detour dari awal seq baru
+        route = filtered_route
 
-        # update rute logis (untuk backend tracking)
-        # tambahkan node emergency setelah posisi sekarang di route
-        route = current_route.copy()
-        if new_node not in route:
-            route.insert(1, new_node)
+        # ------------------------------
+        #  PRIORITAS CRITICAL DI DEPAN
+        # ------------------------------
+        new_level = new_patient.get("emergency", "normal")
+        # Boleh kamu ubah param ini kalau mau:
+        WINDOW_CRITICAL = 3   # critical: hanya boleh disisip di ~3 posisi awal
+        WINDOW_URGENT = 4     # urgent (kalau mau diprioritaskan sedikit)
+
+        # Tentukan range posisi sisip yang diizinkan
+        # Posisi sisip k berarti "di antara route[k-1] -> route[k]"
+        max_k = len(route) - 1  # default: boleh sampai sebelum depot terakhir
+
+        if new_level == "critical":
+            max_k = min(WINDOW_CRITICAL, len(route) - 1)
+        elif new_level == "urgent":
+            max_k = min(WINDOW_URGENT, len(route) - 1)
+        # normal: pakai full route (max_k = len(route)-1)
+
+        candidate_positions = range(1, max_k + 1)
+
+        # ------------------------------
+        #  BEST INSERTION HEURISTIC
+        # ------------------------------
+        best_k = 1
+        best_delta = float('inf')
+
+        for k in candidate_positions:
+            prev_node = route[k - 1]
+            next_node = route[k]
+            # tambahan biaya = prev→new + new→next - prev→next
+            delta = (
+                tmat[prev_node][new_node]
+                + tmat[new_node][next_node]
+                - tmat[prev_node][next_node]
+            )
+            if delta < best_delta:
+                best_delta = delta
+                best_k = k
+
+        # Sisip node emergency di posisi terbaik (dengan batasan di atas)
+        route.insert(best_k, new_node)
+
+        # Simpan kembali rute logis ke state
         routes[car_index] = route
-
         state['routes'] = routes
+
+        # ------------------------------
+        #  BANGUN ULANG POLYLINE
+        # ------------------------------
+        car_pos = state['car_positions'][car_index]
+        seq = []
+
+        # Leg pertama: dari posisi mobil sekarang → node pertama di route (index 1)
+        if len(route) > 1:
+            first_target = locs[route[1]]
+            seq.extend(cached_directions(car_pos, first_target))
+
+        # Leg berikutnya: route[1] -> route[2] -> ... -> route[-1]
+        for i in range(1, len(route) - 1):
+            a = locs[route[i]]
+            b = locs[route[i + 1]]
+            seq.extend(cached_directions(a, b))
+
+        # Update state untuk mobil ini
+        state['car_seq_positions'][car_index] = seq
+        state['car_progress'][car_index] = 0
+        if seq:
+            state['car_positions'][car_index] = seq[0]
+
         state['last_update'] = time.time()
 
-        print(f"🚑 Car {car_index} rerouted to new emergency at {emergency_loc}")
+        print(
+            f"🚑 Car {car_index} rerouted with best insertion "
+            f"for new {new_level} emergency at {new_patient['location']}"
+        )
 
     except Exception as e:
         import traceback
         print("update_single_car_route() error:", traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Reroute error: {e}")
 
-
-
 # -----------------------------
 # Background simulation: move cars along routes
 # -----------------------------
-def move_cars_step():
+
+def _update_served_for_car(ci):
     """
-    Gerakkan setiap mobil satu langkah di sepanjang rutenya.
-    Jika sudah sampai tujuan, lanjut ke segmen berikutnya atau balik ke depot.
+    Cek apakah mobil ci sudah cukup dekat dengan salah satu pasien di rutenya.
+    Jika iya, tandai pasien itu sebagai 'served' sehingga tidak akan dimasukkan
+    lagi di rute hasil re-routing berikutnya.
     """
     try:
+        routes = state.get('routes', [])
+        if ci >= len(routes):
+            return
+
+        route = routes[ci]          # contoh: [0, 3, 5, 2, 0]
+        patients = state['patients']
+        car_pos = state['car_positions'][ci]
+        served_list = state.get('served_nodes')
+        if not served_list or ci >= len(served_list):
+            return
+
+        served = served_list[ci]
+
+        # node 0 = depot, node >=1 = pasien index+1
+        # threshold jarak (km) untuk menganggap "sudah sampai"
+        VISIT_RADIUS_KM = 0.05  # ~50m
+
+        for node in route:
+            if node == 0:
+                continue
+            if node in served:
+                continue
+
+            p_loc = patients[node - 1]['location']
+            d = haversine_km(car_pos, p_loc)
+            if d <= VISIT_RADIUS_KM:
+                served.add(node)
+    except Exception as e:
+        print(f"_update_served_for_car error (car {ci}):", e)
+
+def move_cars_step():
+    try:
+        from .config import DEPOT_COORD
+
         for ci, seq in enumerate(state['car_seq_positions']):
             if not seq:
                 continue
 
             progress = state['car_progress'][ci]
             if progress < len(seq) - 1:
-                # maju satu langkah
                 progress += 1
                 state['car_positions'][ci] = seq[progress]
                 state['car_progress'][ci] = progress
+
+                # setelah update posisi, cek apakah sudah dekat pasien
+                _update_served_for_car(ci)
+
             else:
-                # mobil sudah di ujung polyline, lanjut ke pasien berikutnya
-                routes = state.get('routes', [])
-                if ci < len(routes):
-                    car_route = routes[ci]
-                    # kalau rute sudah selesai, balik ke depot atau idle
-                    if len(car_route) <= 2:
-                        continue  # hanya depot-pulang-depot
-                    else:
-                        # kalau sudah di pasien terakhir, balik ke depot
-                        if state['car_positions'][ci] == (state['patients'][car_route[-2]-1]['location']
-                                                          if len(car_route) > 1 else DEPOT_COORD):
-                            state['car_seq_positions'][ci] = cached_directions(seq[-1], DEPOT_COORD)
-                            state['car_progress'][ci] = 0
-                        else:
-                            # selesai rute, idle di tempat terakhir
-                            continue
+                current_pos = state['car_positions'][ci]
+                if current_pos != DEPOT_COORD:
+                    new_seq = cached_directions(current_pos, DEPOT_COORD)
+                    state['car_seq_positions'][ci] = new_seq
+                    state['car_progress'][ci] = 0
+                    if new_seq:
+                        state['car_positions'][ci] = new_seq[0]
+                else:
+                    continue
+
         state['last_update'] = time.time()
     except Exception as e:
         print("move_cars_step error:", e)
@@ -347,7 +452,9 @@ def startup():
     state['patients'] = []  # jangan terlalu banyak
     state['cars'] = generate_mock_cars(num=6)
     state['car_positions'] = [c['location'] for c in state['cars']]
+    state['car_progress'] = [0] * len(state['cars'])
+    state['served_nodes'] = [set() for _ in state['cars']]   # ← di sini
     state['last_update'] = time.time()
     state['running'] = True
-    state['depot'] = DEPOT_COORD   # <--- tambah ini
     update_routes()
+

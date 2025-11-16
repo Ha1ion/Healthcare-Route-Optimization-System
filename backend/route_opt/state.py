@@ -9,8 +9,12 @@ state = {
     'car_seq_positions': [],
     'car_progress': [],
     'last_update': time.time(),
-    'running': True
+    'running': True,
+    'traffic_model': 'best_guess',  # kalau kamu sudah tambahkan
+    'use_api': True,
+    'served_nodes': []              # ← list of set, per car
 }
+
 
 
 def generate_mock_patients(num=12, center=DEPOT_COORD, spread_km=8):

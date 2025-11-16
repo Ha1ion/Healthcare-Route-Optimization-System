@@ -20,6 +20,7 @@ import {
   vrpGetState,
   vrpAddEmergency,
   vrpRandomNearDepot,
+  vrpRebuildRoutes,
 } from '../services/api';  // sesuaikan path
 
 // Tile layers
@@ -76,6 +77,9 @@ const MapPage = () => {
   const [vrpState, setVrpState] = useState(null);
   const [autoAnimate, setAutoAnimate] = useState(true);  // true = polling otomatis
   const [loadingVrp, setLoadingVrp] = useState(false);
+  const [trafficModel, setTrafficModel] = useState("best_guess");
+  const [useApi, setUseApi] = useState(true);
+  const [rebuildLoading, setRebuildLoading] = useState(false);
 
   // ==== FETCH VRP STATE + POLLING UNTUK ANIMASI ====
   useEffect(() => {
@@ -123,6 +127,23 @@ const MapPage = () => {
   const handleToggleLayer = () => {
     const nextLayer = currentLayer === 'standard' ? 'toner' : 'standard';
     setCurrentLayer(nextLayer);
+  };
+
+  const handleRebuildRoutes = async () => {
+    try {
+      setRebuildLoading(true);
+      const numCars = vrpState?.cars?.length || 6;
+      const numPatients = vrpState?.patients?.length || 12;
+      await vrpRebuildRoutes(numCars, numPatients, useApi, trafficModel);
+      // setelah rebuild, paksa refresh sekali
+      const resp = await vrpGetState();
+      setVrpState(resp.data);
+    } catch (err) {
+      console.error("Gagal rebuild routes:", err);
+      alert("Gagal rebuild routes. Cek console/log backend.");
+    } finally {
+      setRebuildLoading(false);
+    }
   };
 
   const handleLocateUser = () => {
@@ -207,6 +228,7 @@ const MapPage = () => {
           <li>Auto animate: {autoAnimate ? 'ON' : 'OFF'}</li>
           <li>{loadingVrp ? '更新中...' : ''}</li>
         </ul>
+
         <button
           className="btn-secondary"
           style={{ marginTop: 4, fontSize: 12 }}
@@ -215,6 +237,42 @@ const MapPage = () => {
           {autoAnimate ? 'Pause Animation' : 'Resume Animation'}
         </button>
 
+        <hr style={{ margin: '8px 0' }} />
+
+        <div style={{ fontSize: 12, marginBottom: 4 }}>Traffic Settings (FR3)</div>
+        <div style={{ fontSize: 11 }}>
+          <label>
+            <input
+              type="checkbox"
+              checked={useApi}
+              onChange={(e) => setUseApi(e.target.checked)}
+              style={{ marginRight: 4 }}
+            />
+            Use Google Maps API (traffic)
+          </label>
+          <br />
+          <label style={{ display: 'block', marginTop: 4 }}>
+            Traffic model:{" "}
+            <select
+              value={trafficModel}
+              onChange={(e) => setTrafficModel(e.target.value)}
+              style={{ fontSize: 11 }}
+            >
+              <option value="best_guess">best_guess</option>
+              <option value="pessimistic">pessimistic</option>
+              <option value="optimistic">optimistic</option>
+            </select>
+          </label>
+          <button
+            className="btn-secondary"
+            style={{ marginTop: 6, fontSize: 12 }}
+            onClick={handleRebuildRoutes}
+            disabled={rebuildLoading}
+          >
+            {rebuildLoading ? 'Rebuilding with traffic...' : 'Rebuild routes (VRP)'}
+          </button>
+        </div>
+
         <button
           className="btn-secondary"
           style={{ marginTop: 4, fontSize: 12 }}
@@ -222,6 +280,7 @@ const MapPage = () => {
         >
           + Add Random Emergency (Demo)
         </button>
+
       </div>
 
       {/* Map controls (top-right) */}

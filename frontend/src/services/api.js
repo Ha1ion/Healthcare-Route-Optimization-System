@@ -30,11 +30,17 @@ export const vrpGetState = () => vrpClient.get('/state');
 
 export const vrpStatus = () => vrpClient.get('/status');
 
-export const vrpRebuildRoutes = (numCars = 6, numPatients = 12, useApi = true) =>
+export const vrpRebuildRoutes = (
+  numCars = 6,
+  numPatients = 12,
+  useApi = true,
+  trafficModel = "best_guess"
+) =>
   vrpClient.post('/rebuild_routes', {
     num_cars: numCars,
     num_patients: numPatients,
     use_api: useApi,
+    traffic_model: trafficModel,
   });
 
 export const vrpSetPatientsAndBuildRoutes = (payload) =>

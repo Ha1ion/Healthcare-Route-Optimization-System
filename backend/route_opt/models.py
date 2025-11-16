@@ -22,4 +22,5 @@ class PatientInput(BaseModel):
 class PatientBatchRequest(BaseModel):
     use_api: bool = True
     num_cars: int = 6
+    traffic_model: str = "best_guess"   # <--- TAMBAHAN INI
     patients: List[PatientInput]
