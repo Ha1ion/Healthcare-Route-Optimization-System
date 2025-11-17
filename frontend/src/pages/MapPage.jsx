@@ -21,7 +21,7 @@ import {
   vrpAddEmergency,
   vrpRandomNearDepot,
   vrpRebuildRoutes,
-} from '../services/api';  // sesuaikan path
+} from '../services/api';  
 
 // Tile layers
 const tileLayers = {
@@ -42,7 +42,6 @@ const userIcon = new Icon({
   iconAnchor: [12, 41]
 });
 
-// Dummy dataPoints (boleh tetap dipakai sebagai overlay indikator lain)
 const dataPoints = [
   { pos: [24.163, 120.643], val: 320, name: "台中市 - 西屯區" },
   { pos: [24.137, 120.643], val: 500, name: "台中市 - 南屯區" },
@@ -52,6 +51,15 @@ const dataPoints = [
 ];
 
 const carColors = ["blue","purple","darkgreen","cadetblue","black","brown","darkred","darkblue"];
+
+const formatTime = (timestamp) => {
+  if (!timestamp) return '-';
+  const d = new Date(timestamp * 1000);
+  return d.toLocaleTimeString('zh-TW', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
 
 // Map click handler
 const MapClickHandler = ({ onMapClick }) => {
@@ -80,6 +88,31 @@ const MapPage = () => {
   const [trafficModel, setTrafficModel] = useState("best_guess");
   const [useApi, setUseApi] = useState(true);
   const [rebuildLoading, setRebuildLoading] = useState(false);
+
+    // --- Derived values dari vrpState ---
+  const simTimeStr = vrpState?.sim_time ? formatTime(vrpState.sim_time) : '-';
+
+  const getEtasForCar = (carIndex) => {
+    if (!vrpState || !vrpState.etas) return [];
+    const list = vrpState.etas[carIndex];
+    return list || [];
+  };
+
+  const getEtaForPatient = (patientId) => {
+    // patientId di backend: node index = 1..N
+    if (!vrpState || !vrpState.etas) return null;
+    for (const [carIndexStr, stops] of Object.entries(vrpState.etas)) {
+      const hit = stops.find(s => s.patient_id === patientId + 1);
+      if (hit) {
+        return {
+          carIndex: Number(carIndexStr),
+          eta: hit.eta,
+        };
+      }
+    }
+    return null;
+  };
+
 
   // ==== FETCH VRP STATE + POLLING UNTUK ANIMASI ====
   useEffect(() => {
@@ -226,6 +259,7 @@ const MapPage = () => {
           <li>Patients: {patients.length}</li>
           <li>Cars: {carPositions.length}</li>
           <li>Auto animate: {autoAnimate ? 'ON' : 'OFF'}</li>
+          <li>Sim time: {simTimeStr}</li>
           <li>{loadingVrp ? '更新中...' : ''}</li>
         </ul>
 
@@ -322,9 +356,11 @@ const MapPage = () => {
 
         {/* Patients (dari backend VRP) */}
         {patients.map((p) => {
-          const [lat, lon] = p.location; // FastAPI mengirim list [lat, lon]
+          const [lat, lon] = p.location;
           const emergency = p.emergency || 'normal';
           const color = emergency === 'normal' ? 'green' : (emergency === 'urgent' ? 'orange' : 'red');
+          const etaInfo = getEtaForPatient(p.id);
+
           return (
             <CircleMarker
               key={`patient-${p.id}`}
@@ -333,7 +369,15 @@ const MapPage = () => {
               pathOptions={{ color, fillColor: color, fillOpacity: 0.9 }}
             >
               <Popup>
-                Patient {p.id} ({emergency})
+                <div><strong>Patient {p.id}</strong></div>
+                <div>Emergency: {emergency}</div>
+                {etaInfo ? (
+                  <div>
+                    ETA: {formatTime(etaInfo.eta)} （Car {etaInfo.carIndex}）
+                  </div>
+                ) : (
+                  <div>ETA: -</div>
+                )}
               </Popup>
             </CircleMarker>
           );
