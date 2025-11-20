@@ -360,8 +360,18 @@ const MapPage = () => {
         </div>
       </div>
 
-      {/* Map controls (Floating Right) */}
-      <div className="absolute top-6 right-6 z-[401] flex flex-col gap-3">
+      {/* Simulation Time Clock (Top Right) */}
+      <div className="absolute top-6 right-6 z-[402] flex flex-col gap-3 items-end">
+        {/* Clock Display */}
+        <div className="bg-white/95 backdrop-blur-md rounded-xl shadow-lg shadow-gray-200/50 px-4 py-2 border border-gray-100">
+          <div className="flex items-center gap-2">
+            <LuClock className="text-brand-600 w-4 h-4" />
+            <span className="text-sm font-semibold text-gray-700">time</span>
+            <span className="text-lg font-bold text-gray-900">{simTimeStr}</span>
+          </div>
+        </div>
+
+        {/* Map Controls */}
         <div className="flex flex-col bg-white rounded-xl shadow-lg shadow-gray-200/50 border border-gray-100 overflow-hidden">
           <button
             onClick={handleToggleLayer}
@@ -392,6 +402,7 @@ const MapPage = () => {
           </button>
         </div>
 
+        {/* Emergency Button */}
         <button
           onClick={handleAddRandomEmergency}
           className="group relative bg-red-500 text-white p-3 rounded-xl shadow-lg shadow-red-200 hover:bg-red-600 transition-colors flex items-center justify-center"
