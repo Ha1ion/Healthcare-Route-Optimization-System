@@ -7,7 +7,7 @@ git pull origin main
 
 ## 🚀 快速啟動 (Quick Start)
 
-本專案目前分為三個部分，開發時請開啟 **三個Terminal** 分別執行：
+跟大家說一下 大家要抓下來測試的話 現在分三個部分，要開 **三個Terminal** 分別執行：
 
 ### 1. 前端介面 (Frontend)
 ```bash
@@ -18,7 +18,7 @@ npm start
 - 網址：http://localhost:3000
 
 ### 2. Mock API (用於病患/醫生管理頁面)
-因為後端還沒寫
+因為後端還沒寫 所以用 mock api 抓 frontend/db.json 的假資料
 ```bash
 cd frontend
 npm run mock-api
@@ -28,7 +28,7 @@ npm run mock-api
 ### 3. route 後端 (用於地圖路徑模擬)
 ```bash
 cd backend/route_opt
-# 建議使用虛擬環境
+# 可以開個虛擬環境
 python3 -m venv venv
 source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r requirements.txt
