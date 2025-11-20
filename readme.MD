@@ -4,6 +4,37 @@
 ```bash
 git pull origin main
 ```
+
+## 🚀 快速啟動 (Quick Start)
+
+本專案目前分為三個部分，開發時請開啟 **三個Terminal** 分別執行：
+
+### 1. 前端介面 (Frontend)
+```bash
+cd frontend
+npm install  # 第一次才需要
+npm start
+```
+- 網址：http://localhost:3000
+
+### 2. Mock API (用於病患/醫生管理頁面)
+因為後端還沒寫
+```bash
+cd frontend
+npm run mock-api
+```
+- 網址：http://localhost:3001
+
+### 3. route 後端 (用於地圖路徑模擬)
+```bash
+cd backend/route_opt
+# 建議使用虛擬環境
+python3 -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn api:app --reload --port 8000
+```
+- 網址：http://localhost:8000
 ## 1. 專案總覽 (Overview)
 本專案旨在開發一個全面的醫療保健系統，以應對許多人在獲取醫療服務時面臨的地理或物理障礙。
 系統將持續監測患者健康狀況，並整合**空間與圖形資料庫技術**，不僅提高患者福祉，同時也優化醫療服務提供者的營運效率。
