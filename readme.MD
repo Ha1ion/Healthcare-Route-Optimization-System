@@ -7,7 +7,7 @@ git pull origin main
 
 ## Quick Start
 
-跟大家說一下 大家要抓下來測試的話 現在分三個部分，要開 **三個Terminal** 分別執行：
+跟大家說一下 大家要抓下來測試的話 現在分三個部分，要開 **三個Terminal** 分別執行
 然後到前端的畫面看
 
 ### 1. 前端介面 (Frontend)
