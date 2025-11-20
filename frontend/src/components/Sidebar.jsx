@@ -1,9 +1,10 @@
 import React from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { NavLink, Link } from 'react-router-dom';
 import {
   LuLayoutDashboard, LuMap, LuRoute, LuUsers, LuCar,
-  LuSearch, LuCircleHelp, LuSettings, LuStethoscope
+  LuSearch, LuSettings, LuStethoscope, LuLogOut
 } from 'react-icons/lu';
+import nthuLogo from '../images/nthu-logo.png';
 
 const Sidebar = () => {
   const navItems = [
@@ -16,65 +17,57 @@ const Sidebar = () => {
   ];
 
   return (
-    <div className="w-[280px] h-full bg-white border-r border-gray-200 flex flex-col shadow-sm z-10">
-      {/* Header */}
-      <div className="p-6 border-b border-gray-100">
-        <div className="flex items-center gap-3 mb-1">
+    <div className="w-20 h-full bg-white border-r border-gray-200 flex flex-col items-center py-6 shadow-sm z-20 flex-shrink-0">
+      {/* Logo */}
+      <div className="mb-8 flex items-center justify-center">
+        <div className="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center shadow-sm">
           <span className="text-2xl">🩺</span>
-          <h3 className="font-bold text-xl text-gray-800">ADB 醫療系統</h3>
-        </div>
-        <span className="text-xs font-medium text-gray-500 uppercase tracking-wider ml-10">Final Project</span>
-      </div>
-
-      {/* Search */}
-      <div className="px-4 py-4">
-        <div className="relative">
-          <LuSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            placeholder="搜尋..."
-            className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-          />
         </div>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
+      <nav className="flex-1 flex flex-col gap-4 w-full px-3">
         {navItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             className={({ isActive }) => `
-              flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200
+              group relative flex items-center justify-center w-12 h-12 rounded-xl transition-all duration-200
               ${isActive
-                ? 'bg-brand-50 text-brand-700 shadow-sm'
-                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                ? 'bg-blue-500 text-white shadow-md shadow-blue-200 scale-105'
+                : 'text-gray-400 hover:text-blue-500 hover:bg-blue-50 hover:scale-110'
               }
             `}
           >
-            <item.icon className="w-5 h-5" />
-            <span>{item.label}</span>
+            <item.icon className="w-6 h-6 transition-transform" />
+
+            {/* Glassmorphism Tooltip */}
+            <span className="absolute left-16 bg-white/95 backdrop-blur-md text-gray-800 text-sm font-medium px-3 py-2 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 whitespace-nowrap pointer-events-none z-50 border border-gray-200 shadow-xl">
+              {item.label}
+            </span>
           </NavLink>
         ))}
       </nav>
 
-      {/* Footer */}
-      <div className="p-4 border-t border-gray-100 space-y-1">
-        <Link to="/settings" className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 rounded-lg hover:bg-gray-50 transition-colors">
-          <LuSettings className="w-5 h-5" />
-          <span>設定</span>
+      {/* Footer Actions */}
+      <div className="mt-auto flex flex-col gap-4 w-full px-3">
+        <Link
+          to="/settings"
+          className="group relative flex items-center justify-center w-12 h-12 rounded-xl text-gray-400 hover:text-blue-500 hover:bg-blue-50 hover:scale-110 transition-all duration-200"
+        >
+          <LuSettings className="w-6 h-6" />
+          <span className="absolute left-16 bg-white/95 backdrop-blur-md text-gray-800 text-sm font-medium px-3 py-2 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 whitespace-nowrap pointer-events-none z-50 border border-gray-200 shadow-xl">
+            設定
+          </span>
         </Link>
 
-        <div className="mt-4 flex items-center gap-3 px-3 py-2">
+        {/* NTHU Logo */}
+        <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-gray-200 cursor-pointer hover:border-blue-500 hover:scale-110 transition-all duration-200">
           <img
-            src="https://avatar.vercel.sh/user.png"
-            alt="User Avatar"
-            className="w-10 h-10 rounded-full border border-gray-200"
+            src={nthuLogo}
+            alt="NTHU Logo"
+            className="w-full h-full object-cover bg-white p-1"
           />
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold text-gray-900">Gen Chovy</span>
-            <span className="text-xs text-gray-500">adb@final.project</span>
-          </div>
         </div>
       </div>
     </div>

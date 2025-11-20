@@ -9,11 +9,11 @@ import {
   Marker,
   Polyline
 } from 'react-leaflet';
-import { LuSearch, LuClock, LuMap, LuLayers, LuCrosshair, LuSettings } from 'react-icons/lu';
+import { LuSearch, LuClock, LuMap, LuLayers, LuCrosshair, LuSettings, LuPlus } from 'react-icons/lu';
 
 import { Icon } from 'leaflet';
+import L from 'leaflet';
 import markerIconPng from 'leaflet/dist/images/marker-icon.png';
-
 
 // === IMPORT VRP API ===
 import {
@@ -21,7 +21,10 @@ import {
   vrpAddEmergency,
   vrpRandomNearDepot,
   vrpRebuildRoutes,
+  vrpReset,
 } from '../services/api';
+
+import BottomPanel from '../components/BottomPanel';
 
 // Tile layers
 const tileLayers = {
@@ -40,6 +43,14 @@ const userIcon = new Icon({
   iconUrl: markerIconPng,
   iconSize: [25, 41],
   iconAnchor: [12, 41]
+});
+
+// Ambulance emoji icon using DivIcon
+const ambulanceIcon = L.divIcon({
+  html: '<div style="font-size: 32px; line-height: 1;">🚑</div>',
+  className: 'ambulance-marker',
+  iconSize: [32, 32],
+  iconAnchor: [16, 16]
 });
 
 const dataPoints = [
@@ -78,8 +89,10 @@ const MapPage = () => {
   // --- UI state ---
   const [queryLocation, setQueryLocation] = useState(null);
   const [userLocation, setUserLocation] = useState(null);
-  const [showDataPoints, setShowDataPoints] = useState(true);
+  const [showDataPoints, setShowDataPoints] = useState(false);
   const [currentLayer, setCurrentLayer] = useState('standard');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState('all');
 
   // --- VRP state dari backend ---
   const [vrpState, setVrpState] = useState(null);
@@ -179,6 +192,21 @@ const MapPage = () => {
     }
   };
 
+  const handleReset = async () => {
+    try {
+      setRebuildLoading(true);
+      // Reset to default: 6 cars, 12 patients
+      await vrpReset(6, 12);
+      const resp = await vrpGetState();
+      setVrpState(resp.data);
+    } catch (err) {
+      console.error("Gagal reset:", err);
+      alert("Gagal reset. Cek console/log backend.");
+    } finally {
+      setRebuildLoading(false);
+    }
+  };
+
   const handleLocateUser = () => {
     if (!navigator.geolocation) {
       alert("你的瀏覽器不支援地理定位");
@@ -228,116 +256,164 @@ const MapPage = () => {
   const carPositions = vrpState?.car_positions || [];
   const carProgress = vrpState?.car_progress || [];
 
+  // Search handler
+  const handleSearch = (e) => {
+    const query = e.target.value.toLowerCase();
+    setSearchQuery(query);
+
+    if (!query) return;
+
+    // Search for patient: "patient1", "patient2", etc.
+    if (query.startsWith('patient')) {
+      const patientId = parseInt(query.replace('patient', ''));
+      if (!isNaN(patientId)) {
+        const patientMatch = patients.find(p => p.id === patientId);
+        if (patientMatch && mapRef.current) {
+          const [lat, lon] = patientMatch.location;
+          mapRef.current.flyTo([lat, lon], 15);
+          return;
+        }
+      }
+    }
+
+    // Search for car: "car0", "car1", etc.
+    if (query.startsWith('car')) {
+      const carIndex = parseInt(query.replace('car', ''));
+      if (!isNaN(carIndex) && carIndex >= 0 && carIndex < carPositions.length && mapRef.current) {
+        mapRef.current.flyTo(carPositions[carIndex], 15);
+      }
+    }
+  };
+
+  // Filter displayed items based on search
+  const filteredPatients = searchQuery
+    ? patients.filter(p => {
+      const searchLower = searchQuery.toLowerCase();
+      // Match "patient1", "patient2", etc.
+      if (searchLower.startsWith('patient')) {
+        const id = parseInt(searchLower.replace('patient', ''));
+        return p.id === id;
+      }
+      // Match emergency level
+      return p.emergency?.toLowerCase().includes(searchLower);
+    })
+    : patients;
+
+  const filteredCars = searchQuery
+    ? carPositions.filter((_, idx) => {
+      const searchLower = searchQuery.toLowerCase();
+      // Match "car0", "car1", etc.
+      if (searchLower.startsWith('car')) {
+        const carIdx = parseInt(searchLower.replace('car', ''));
+        return idx === carIdx;
+      }
+      return false;
+    })
+    : carPositions;
+
+  // Apply filter type
+  let displayedPatients = filteredPatients;
+  let displayedCars = filteredCars;
+
+  if (filterType === 'critical') {
+    displayedPatients = filteredPatients.filter(p => p.emergency === 'critical');
+  } else if (filterType === 'urgent') {
+    displayedPatients = filteredPatients.filter(p => p.emergency === 'urgent');
+  } else if (filterType === 'normal') {
+    displayedPatients = filteredPatients.filter(p => p.emergency === 'normal');
+  } else if (filterType === 'patients') {
+    displayedCars = [];
+  } else if (filterType === 'cars') {
+    displayedPatients = [];
+  }
+
   return (
-    <div className="h-full w-full relative">
+    <div className="h-full w-full relative bg-gray-100">
 
-      {/* Query box */}
-      <div className="absolute top-4 left-4 w-[300px] bg-white z-[401] rounded-xl shadow-lg p-5 border border-gray-100">
-        <h4 className="text-lg font-bold text-gray-800 mb-1 mt-0">空間查詢 (FR1.1)</h4>
-        <p className="text-xs text-gray-500 mb-4 leading-relaxed">請先在地圖上點擊一個位置，然後輸入時間並查詢。</p>
-
-        <div className="flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 mb-3 text-gray-600">
-          <LuClock className="text-gray-400" />
-          <input type="time" defaultValue="15:00" className="bg-transparent border-none outline-none w-full text-sm font-medium text-gray-700" />
-        </div>
-
-        <div className="flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 mb-3 text-gray-600">
-          <LuMap className="text-gray-400" />
+      {/* Floating Search Bar (Top Left) */}
+      <div className="absolute top-6 left-6 z-[401] flex gap-3">
+        <div className="bg-white rounded-xl shadow-lg shadow-gray-200/50 p-1.5 flex items-center w-[320px] border border-gray-100">
+          <LuSearch className="text-gray-400 w-5 h-5 ml-2" />
           <input
             type="text"
-            placeholder="點擊地圖以選擇位置"
-            readOnly
-            value={queryLocation ? `${queryLocation.lat.toFixed(4)}, ${queryLocation.lng.toFixed(4)}` : ''}
-            className="bg-transparent border-none outline-none w-full text-sm font-medium text-gray-700 placeholder-gray-400"
+            placeholder="Search: patient1, car0, critical..."
+            value={searchQuery}
+            onChange={handleSearch}
+            className="w-full bg-transparent border-none outline-none text-sm px-3 py-2 text-gray-700 placeholder-gray-400"
           />
         </div>
 
-        <button
-          className="w-full flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-medium py-2 px-4 rounded-lg transition-colors shadow-sm"
-          onClick={handleQuery}
-        >
-          <LuSearch /> 查詢負責車輛
-        </button>
-
-        <hr className="my-4 border-gray-100" />
-
-        <p className="text-xs font-semibold text-gray-500 mb-2">VRP 模擬狀態：</p>
-        <ul className="text-[11px] text-gray-600 space-y-1 pl-0 list-none">
-          <li>Patients: {patients.length}</li>
-          <li>Cars: {carPositions.length}</li>
-          <li>Auto animate: {autoAnimate ? 'ON' : 'OFF'}</li>
-          <li>Sim time: {simTimeStr}</li>
-          <li>{loadingVrp ? '更新中...' : ''}</li>
-        </ul>
-
-        <button
-          className="w-full mt-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded transition-colors"
-          onClick={() => setAutoAnimate(!autoAnimate)}
-        >
-          {autoAnimate ? 'Pause Animation' : 'Resume Animation'}
-        </button>
-
-        <hr className="my-3 border-gray-100" />
-
-        <div className="text-xs font-semibold text-gray-500 mb-2">Traffic Settings (FR3)</div>
-        <div className="text-[11px] text-gray-600">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={useApi}
-              onChange={(e) => setUseApi(e.target.checked)}
-              className="rounded text-brand-600 focus:ring-brand-500"
-            />
-            Use Google Maps API (traffic)
-          </label>
-
-          <label className="block mt-2">
-            <span className="mr-2">Traffic model:</span>
-            <select
-              value={trafficModel}
-              onChange={(e) => setTrafficModel(e.target.value)}
-              className="bg-gray-50 border border-gray-200 rounded px-2 py-1 outline-none focus:border-brand-500"
-            >
-              <option value="best_guess">best_guess</option>
-              <option value="pessimistic">pessimistic</option>
-              <option value="optimistic">optimistic</option>
-            </select>
-          </label>
-
-          <button
-            className="w-full mt-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded transition-colors disabled:opacity-50"
-            onClick={handleRebuildRoutes}
-            disabled={rebuildLoading}
+        {/* Filter Dropdown */}
+        <div className="bg-white rounded-xl shadow-lg shadow-gray-200/50 border border-gray-100">
+          <select
+            value={filterType}
+            onChange={(e) => setFilterType(e.target.value)}
+            className="px-4 py-2.5 text-sm font-semibold text-gray-700 bg-transparent outline-none cursor-pointer hover:bg-gray-50 rounded-xl transition-colors"
           >
-            {rebuildLoading ? 'Rebuilding with traffic...' : 'Rebuild routes (VRP)'}
+            <option value="all">Filter: All</option>
+            <option value="critical">🔴 Critical</option>
+            <option value="urgent">🟠 Urgent</option>
+            <option value="normal">🟢 Normal</option>
+            <option value="patients">👥 Patients Only</option>
+            <option value="cars">🚗 Cars Only</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Map controls (Floating Right) */}
+      <div className="absolute top-6 right-6 z-[401] flex flex-col gap-3">
+        <div className="flex flex-col bg-white rounded-xl shadow-lg shadow-gray-200/50 border border-gray-100 overflow-hidden">
+          <button
+            onClick={handleToggleLayer}
+            className="group relative p-3 text-gray-500 hover:text-brand-600 hover:bg-brand-50 transition-colors border-b border-gray-100"
+          >
+            <LuLayers className="w-5 h-5" />
+            <span className="absolute right-14 top-1/2 -translate-y-1/2 bg-white/95 backdrop-blur-md text-gray-800 text-sm font-medium px-3 py-2 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 whitespace-nowrap pointer-events-none z-50 border border-gray-200 shadow-xl">
+              切換地圖風格
+            </span>
+          </button>
+          <button
+            onClick={handleLocateUser}
+            className="group relative p-3 text-gray-500 hover:text-brand-600 hover:bg-brand-50 transition-colors border-b border-gray-100"
+          >
+            <LuCrosshair className="w-5 h-5" />
+            <span className="absolute right-14 top-1/2 -translate-y-1/2 bg-white/95 backdrop-blur-md text-gray-800 text-sm font-medium px-3 py-2 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 whitespace-nowrap pointer-events-none z-50 border border-gray-200 shadow-xl">
+              定位到我的位置
+            </span>
+          </button>
+          <button
+            onClick={handleToggleDataPoints}
+            className={`group relative p-3 transition-colors ${!showDataPoints ? 'text-gray-300' : 'text-gray-500 hover:text-brand-600 hover:bg-brand-50'}`}
+          >
+            <LuSettings className="w-5 h-5" />
+            <span className="absolute right-14 top-1/2 -translate-y-1/2 bg-white/95 backdrop-blur-md text-gray-800 text-sm font-medium px-3 py-2 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 whitespace-nowrap pointer-events-none z-50 border border-gray-200 shadow-xl">
+              切換資料點
+            </span>
           </button>
         </div>
 
         <button
-          className="w-full mt-3 py-1.5 text-xs font-medium text-brand-600 bg-brand-50 hover:bg-brand-100 rounded transition-colors border border-brand-200"
           onClick={handleAddRandomEmergency}
+          className="group relative bg-red-500 text-white p-3 rounded-xl shadow-lg shadow-red-200 hover:bg-red-600 transition-colors flex items-center justify-center"
         >
-          + Add Random Emergency (Demo)
+          <LuPlus className="w-5 h-5" />
+          <span className="absolute right-14 top-1/2 -translate-y-1/2 bg-white/95 backdrop-blur-md text-gray-800 text-sm font-medium px-3 py-2 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 whitespace-nowrap pointer-events-none z-50 border border-gray-200 shadow-xl">
+            新增隨機緊急事件
+          </span>
         </button>
-
       </div>
 
-      {/* Map controls (top-right) */}
-      <div className="absolute top-4 right-4 z-[401] flex flex-col bg-white rounded-lg shadow-md border border-gray-100 overflow-hidden">
-        <button onClick={handleToggleLayer} title="切換地圖風格" className="p-2.5 text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-colors border-b border-gray-100">
-          <LuLayers className="w-5 h-5" />
-        </button>
-        <button onClick={handleLocateUser} title="定位到我的位置" className="p-2.5 text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-colors border-b border-gray-100">
-          <LuCrosshair className="w-5 h-5" />
-        </button>
-        <button
-          onClick={handleToggleDataPoints}
-          title="切換資料點"
-          className={`p-2.5 transition-colors ${!showDataPoints ? 'text-gray-300' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'}`}
-        >
-          <LuSettings className="w-5 h-5" />
-        </button>
-      </div>
+      {/* Bottom Panel (Overlay) */}
+      <BottomPanel
+        vrpState={vrpState}
+        trafficModel={trafficModel}
+        setTrafficModel={setTrafficModel}
+        useApi={useApi}
+        setUseApi={setUseApi}
+        onRebuildRoutes={handleRebuildRoutes}
+        rebuildLoading={rebuildLoading}
+        onReset={handleReset}
+      />
 
       <MapContainer
         ref={mapRef}
@@ -345,6 +421,7 @@ const MapPage = () => {
         zoom={13}
         style={{ height: "100%", width: "100%", zIndex: 0 }}
         scrollWheelZoom={true}
+        zoomControl={false} // Hide default zoom control
       >
         <TileLayer
           key={currentLayer}
@@ -360,7 +437,7 @@ const MapPage = () => {
         </Marker>
 
         {/* Patients (dari backend VRP) */}
-        {patients.map((p) => {
+        {displayedPatients.map((p) => {
           const [lat, lon] = p.location;
           const emergency = p.emergency || 'normal';
           const color = emergency === 'normal' ? 'green' : (emergency === 'urgent' ? 'orange' : 'red');
@@ -405,11 +482,18 @@ const MapPage = () => {
         })}
 
         {/* Car markers */}
-        {carPositions.map((pos, ci) => (
-          <Marker key={`car-${ci}`} position={pos} icon={userIcon}>
-            <Popup>Car {ci}</Popup>
-          </Marker>
-        ))}
+        {carPositions.map((pos, ci) => {
+          // Always show all cars regardless of filter
+          if (!pos || pos.length !== 2) return null;
+          return (
+            <Marker key={`car-${ci}`} position={pos} icon={ambulanceIcon}>
+              <Popup>
+                <div><strong>🚑 Car {ci}</strong></div>
+                <div>Position: [{pos[0].toFixed(4)}, {pos[1].toFixed(4)}]</div>
+              </Popup>
+            </Marker>
+          );
+        })}
 
         {/* Dummy data overlay (tetap bisa dipakai) */}
         {showDataPoints && dataPoints.map(point => (
@@ -420,9 +504,6 @@ const MapPage = () => {
             pathOptions={{ color: '#3388ff', fillColor: '#3388ff', fillOpacity: 0.3 }}
           >
             <Popup><b>{point.name}</b><br />數值: {point.val}</Popup>
-            <Tooltip permanent direction="center" className="map-label">
-              <div>{point.val}</div>
-            </Tooltip>
           </CircleMarker>
         ))}
 

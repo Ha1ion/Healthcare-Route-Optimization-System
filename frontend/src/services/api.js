@@ -6,14 +6,14 @@ const apiClient = axios.create({
    * * 我們會啟動 json-server 在 3001 port，所以我們指向它。
    * 當後端同學準備好後，我們再把它改成 Vite 的代理路徑 '/api'
    */
-  baseURL: 'http://localhost:3001', 
+  baseURL: 'http://localhost:3001',
   headers: {
     'Content-Type': 'application/json',
   },
 });
 // aaaaaaaaaa
 const vrpClient = axios.create({
-  baseURL: 'http://localhost:8000',   
+  baseURL: 'http://localhost:8000',
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -50,6 +50,14 @@ export const vrpAddEmergency = (lat, lon, level = 'critical') =>
   vrpClient.post('/add_emergency', { lat, lon, level });
 
 export const vrpRandomNearDepot = () => vrpClient.get('/random_near_depot');
+
+export const vrpReset = (numCars = 6, numPatients = 12) =>
+  vrpClient.post('/rebuild_routes', {
+    num_cars: numCars,
+    num_patients: numPatients,
+    use_api: false,
+    traffic_model: "best_guess",
+  });
 // aaaaaaaaaa
 export const getPatients = () => apiClient.get('/patients');
 
