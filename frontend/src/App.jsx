@@ -4,9 +4,6 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 // --- CSS 匯入 (順序很重要) ---
 import 'leaflet/dist/leaflet.css';
 import './App.css';
-import './pages/Page.css';
-import './pages/Dashboard.css';
-import './pages/MapQuery.css'; // 【新增】匯入地圖查詢框的 CSS
 
 // --- 頁面與元件匯入 ---
 import Sidebar from './components/Sidebar.jsx';
@@ -20,9 +17,9 @@ import DoctorManagement from './pages/DoctorManagement.jsx'; // 【新增】
 function App() {
   return (
     <BrowserRouter>
-      <div className="app-container">
+      <div className="flex h-screen w-screen overflow-hidden bg-gray-50">
         <Sidebar />
-        <div className="main-content">
+        <div className="flex-1 h-full overflow-y-auto relative">
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/location-overview" element={<MapPage />} />

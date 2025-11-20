@@ -1,99 +1,21 @@
-/* --- 全域設定 --- */
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
-    Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-    'Segoe UI Symbol', 'Noto Color Emoji';
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-color: #f8f9fa;
-  color: #212529;
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 :root {
-  --sidebar-width: 280px;
-  --bg-primary: #ffffff;
-  --bg-secondary: #f8f9fa;
-  --border-color: #e9ecef;
-  --text-primary: #212529;
-  --text-secondary: #6c757d;
-  --text-link: #495057;
-  --brand-primary: #007bff;
-  --brand-light: #e6f2ff;
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* --- App 主要佈局 --- */
-.app-container {
-  display: flex;
-  height: 100vh;
-  width: 100vw;
-  overflow: hidden;
-}
-
-.main-content {
-  flex: 1;
-  height: 100vh;
-  overflow-y: auto;
-  position: relative; /* 為了地圖控制按鈕 */
-}
-
-/* --- MapPage.js 樣式 --- */
-.map-page-container {
-  height: 100%;
-  width: 100%;
-  position: relative;
-}
-
-/* Leaflet 地圖容器 */
-.leaflet-container {
-  height: 100%;
-  width: 100%;
-}
-
-/* 地圖上的藍色圓圈中的數字 */
-.map-label {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  color: white;
-  font-size: 13px;
-  font-weight: bold;
-}
-
-/* 右上角地圖控制 (假的) */
-.map-controls {
-  position: absolute;
-  top: 15px;
-  right: 15px;
-  z-index: 401; /* 必須高於地圖的 zIndex */
-  display: flex;
-  flex-direction: column;
-  background-color: var(--bg-primary);
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-.map-controls button {
-  border: none;
-  padding: 10px;
-  cursor: pointer;
-  background: none;
-  font-size: 18px;
-  color: var(--text-secondary);
-}
-.map-controls button:hover {
-  color: var(--text-primary);
-}
-.map-controls button:first-child {
-  border-bottom: 1px solid var(--border-color);
-}
-.map-controls button:nth-child(2) {
-  border-bottom: 1px solid var(--border-color);
-}
-
-/* 地圖控制按鈕的 "關閉" 狀態 */
-.map-controls button.controls-disabled {
-  color: #adb5bd; /* 灰色 */
-}
-.map-controls button.controls-disabled:hover {
-  color: #adb5bd; /* 保持灰色 */
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  @apply bg-gray-50 text-gray-900;
 }

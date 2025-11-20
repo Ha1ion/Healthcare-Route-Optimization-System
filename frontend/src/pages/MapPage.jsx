@@ -10,7 +10,7 @@ import {
   Polyline
 } from 'react-leaflet';
 import { LuSearch, LuClock, LuMap, LuLayers, LuCrosshair, LuSettings } from 'react-icons/lu';
-import './MapQuery.css';
+
 import { Icon } from 'leaflet';
 import markerIconPng from 'leaflet/dist/images/marker-icon.png';
 
@@ -21,7 +21,7 @@ import {
   vrpAddEmergency,
   vrpRandomNearDepot,
   vrpRebuildRoutes,
-} from '../services/api';  
+} from '../services/api';
 
 // Tile layers
 const tileLayers = {
@@ -50,7 +50,7 @@ const dataPoints = [
   { pos: [24.120, 120.670], val: 154, name: "國立中興大學" },
 ];
 
-const carColors = ["blue","purple","darkgreen","cadetblue","black","brown","darkred","darkblue"];
+const carColors = ["blue", "purple", "darkgreen", "cadetblue", "black", "brown", "darkred", "darkblue"];
 
 const formatTime = (timestamp) => {
   if (!timestamp) return '-';
@@ -73,7 +73,7 @@ const MapClickHandler = ({ onMapClick }) => {
 
 const MapPage = () => {
   const mapCenter = [24.155, 120.67];
-  const mapRef = useRef(null); 
+  const mapRef = useRef(null);
 
   // --- UI state ---
   const [queryLocation, setQueryLocation] = useState(null);
@@ -89,7 +89,7 @@ const MapPage = () => {
   const [useApi, setUseApi] = useState(true);
   const [rebuildLoading, setRebuildLoading] = useState(false);
 
-    // --- Derived values dari vrpState ---
+  // --- Derived values dari vrpState ---
   const simTimeStr = vrpState?.sim_time ? formatTime(vrpState.sim_time) : '-';
 
   const getEtasForCar = (carIndex) => {
@@ -184,14 +184,14 @@ const MapPage = () => {
       alert("你的瀏覽器不支援地理定位");
       return;
     }
-    
+
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
         const userLatLng = [latitude, longitude];
-        
+
         setUserLocation(userLatLng);
-        
+
         if (mapRef.current) {
           mapRef.current.flyTo(userLatLng, 15);
         }
@@ -229,33 +229,40 @@ const MapPage = () => {
   const carProgress = vrpState?.car_progress || [];
 
   return (
-    <div className="map-page-container">
+    <div className="h-full w-full relative">
 
       {/* Query box */}
-      <div className="map-query-box">
-        <h4>空間查詢 (FR1.1)</h4>
-        <p>請先在地圖上點擊一個位置，然後輸入時間並查詢。</p>
-        <div className="input-group">
-          <LuClock />
-          <input type="time" defaultValue="15:00" />
+      <div className="absolute top-4 left-4 w-[300px] bg-white z-[401] rounded-xl shadow-lg p-5 border border-gray-100">
+        <h4 className="text-lg font-bold text-gray-800 mb-1 mt-0">空間查詢 (FR1.1)</h4>
+        <p className="text-xs text-gray-500 mb-4 leading-relaxed">請先在地圖上點擊一個位置，然後輸入時間並查詢。</p>
+
+        <div className="flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 mb-3 text-gray-600">
+          <LuClock className="text-gray-400" />
+          <input type="time" defaultValue="15:00" className="bg-transparent border-none outline-none w-full text-sm font-medium text-gray-700" />
         </div>
-        <div className="input-group">
-          <LuMap />
-          <input 
-            type="text" 
-            placeholder="點擊地圖以選擇位置" 
-            readOnly 
-            value={queryLocation ? `${queryLocation.lat.toFixed(4)}, ${queryLocation.lng.toFixed(4)}` : ''} 
+
+        <div className="flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 mb-3 text-gray-600">
+          <LuMap className="text-gray-400" />
+          <input
+            type="text"
+            placeholder="點擊地圖以選擇位置"
+            readOnly
+            value={queryLocation ? `${queryLocation.lat.toFixed(4)}, ${queryLocation.lng.toFixed(4)}` : ''}
+            className="bg-transparent border-none outline-none w-full text-sm font-medium text-gray-700 placeholder-gray-400"
           />
         </div>
-        <button className="btn-primary" onClick={handleQuery}>
+
+        <button
+          className="w-full flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-medium py-2 px-4 rounded-lg transition-colors shadow-sm"
+          onClick={handleQuery}
+        >
           <LuSearch /> 查詢負責車輛
         </button>
 
-        <hr />
+        <hr className="my-4 border-gray-100" />
 
-        <p style={{ fontSize: 12, marginBottom: 4 }}>VRP 模擬狀態：</p>
-        <ul style={{ fontSize: 11, marginTop: 0 }}>
+        <p className="text-xs font-semibold text-gray-500 mb-2">VRP 模擬狀態：</p>
+        <ul className="text-[11px] text-gray-600 space-y-1 pl-0 list-none">
           <li>Patients: {patients.length}</li>
           <li>Cars: {carPositions.length}</li>
           <li>Auto animate: {autoAnimate ? 'ON' : 'OFF'}</li>
@@ -264,42 +271,41 @@ const MapPage = () => {
         </ul>
 
         <button
-          className="btn-secondary"
-          style={{ marginTop: 4, fontSize: 12 }}
+          className="w-full mt-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded transition-colors"
           onClick={() => setAutoAnimate(!autoAnimate)}
         >
           {autoAnimate ? 'Pause Animation' : 'Resume Animation'}
         </button>
 
-        <hr style={{ margin: '8px 0' }} />
+        <hr className="my-3 border-gray-100" />
 
-        <div style={{ fontSize: 12, marginBottom: 4 }}>Traffic Settings (FR3)</div>
-        <div style={{ fontSize: 11 }}>
-          <label>
+        <div className="text-xs font-semibold text-gray-500 mb-2">Traffic Settings (FR3)</div>
+        <div className="text-[11px] text-gray-600">
+          <label className="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
               checked={useApi}
               onChange={(e) => setUseApi(e.target.checked)}
-              style={{ marginRight: 4 }}
+              className="rounded text-brand-600 focus:ring-brand-500"
             />
             Use Google Maps API (traffic)
           </label>
-          <br />
-          <label style={{ display: 'block', marginTop: 4 }}>
-            Traffic model:{" "}
+
+          <label className="block mt-2">
+            <span className="mr-2">Traffic model:</span>
             <select
               value={trafficModel}
               onChange={(e) => setTrafficModel(e.target.value)}
-              style={{ fontSize: 11 }}
+              className="bg-gray-50 border border-gray-200 rounded px-2 py-1 outline-none focus:border-brand-500"
             >
               <option value="best_guess">best_guess</option>
               <option value="pessimistic">pessimistic</option>
               <option value="optimistic">optimistic</option>
             </select>
           </label>
+
           <button
-            className="btn-secondary"
-            style={{ marginTop: 6, fontSize: 12 }}
+            className="w-full mt-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded transition-colors disabled:opacity-50"
             onClick={handleRebuildRoutes}
             disabled={rebuildLoading}
           >
@@ -308,8 +314,7 @@ const MapPage = () => {
         </div>
 
         <button
-          className="btn-secondary"
-          style={{ marginTop: 4, fontSize: 12 }}
+          className="w-full mt-3 py-1.5 text-xs font-medium text-brand-600 bg-brand-50 hover:bg-brand-100 rounded transition-colors border border-brand-200"
           onClick={handleAddRandomEmergency}
         >
           + Add Random Emergency (Demo)
@@ -318,26 +323,26 @@ const MapPage = () => {
       </div>
 
       {/* Map controls (top-right) */}
-      <div className="map-controls">
-        <button onClick={handleToggleLayer} title="切換地圖風格">
-          <LuLayers />
+      <div className="absolute top-4 right-4 z-[401] flex flex-col bg-white rounded-lg shadow-md border border-gray-100 overflow-hidden">
+        <button onClick={handleToggleLayer} title="切換地圖風格" className="p-2.5 text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-colors border-b border-gray-100">
+          <LuLayers className="w-5 h-5" />
         </button>
-        <button onClick={handleLocateUser} title="定位到我的位置">
-          <LuCrosshair />
+        <button onClick={handleLocateUser} title="定位到我的位置" className="p-2.5 text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-colors border-b border-gray-100">
+          <LuCrosshair className="w-5 h-5" />
         </button>
         <button
           onClick={handleToggleDataPoints}
           title="切換資料點"
-          className={!showDataPoints ? 'controls-disabled' : ''}
+          className={`p-2.5 transition-colors ${!showDataPoints ? 'text-gray-300' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'}`}
         >
-          <LuSettings />
+          <LuSettings className="w-5 h-5" />
         </button>
       </div>
 
-      <MapContainer 
-        ref={mapRef} 
-        center={mapCenter} 
-        zoom={13} 
+      <MapContainer
+        ref={mapRef}
+        center={mapCenter}
+        zoom={13}
         style={{ height: "100%", width: "100%", zIndex: 0 }}
         scrollWheelZoom={true}
       >
@@ -346,7 +351,7 @@ const MapPage = () => {
           url={tileLayers[currentLayer].url}
           attribution={tileLayers[currentLayer].attribution}
         />
-        
+
         <MapClickHandler onMapClick={handleMapClick} />
 
         {/* Depot marker */}
@@ -411,7 +416,7 @@ const MapPage = () => {
           <CircleMarker
             key={point.name}
             center={point.pos}
-            radius={15} 
+            radius={15}
             pathOptions={{ color: '#3388ff', fillColor: '#3388ff', fillOpacity: 0.3 }}
           >
             <Popup><b>{point.name}</b><br />數值: {point.val}</Popup>
