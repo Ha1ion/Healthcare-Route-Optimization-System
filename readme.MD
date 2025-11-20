@@ -5,7 +5,7 @@
 git pull origin main
 ```
 
-## 🚀 快速啟動 (Quick Start)
+## Quick Start
 
 跟大家說一下 大家要抓下來測試的話 現在分三個部分，要開 **三個Terminal** 分別執行：
 
