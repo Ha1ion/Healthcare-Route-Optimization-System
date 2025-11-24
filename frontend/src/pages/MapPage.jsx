@@ -21,7 +21,7 @@ import {
   vrpAddEmergency,
   vrpRandomNearDepot,
   vrpRebuildRoutes,
-  vrpReset,
+  vrpResetSimulation,
 } from '../services/api';
 
 import BottomPanel from '../components/BottomPanel';
@@ -192,20 +192,20 @@ const MapPage = () => {
     }
   };
 
-  const handleReset = async () => {
-    try {
-      setRebuildLoading(true);
-      // Reset to default: 6 cars, 12 patients
-      await vrpReset(6, 12);
-      const resp = await vrpGetState();
-      setVrpState(resp.data);
-    } catch (err) {
-      console.error("Gagal reset:", err);
-      alert("Gagal reset. Cek console/log backend.");
-    } finally {
-      setRebuildLoading(false);
-    }
-  };
+const handleReset = async () => {
+  try {
+    setRebuildLoading(true);
+    await vrpResetSimulation();        // ⬅️ TANPA ARGUMEN
+    const resp = await vrpGetState();
+    setVrpState(resp.data);
+  } catch (err) {
+    console.error("Gagal reset:", err);
+    alert("Gagal reset. Cek console/log backend.");
+  } finally {
+    setRebuildLoading(false);
+  }
+};
+
 
   const handleLocateUser = () => {
     if (!navigator.geolocation) {

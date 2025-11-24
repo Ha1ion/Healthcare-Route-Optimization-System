@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Body
 from fastapi.middleware.cors import CORSMiddleware
 from state import state, generate_mock_patients, generate_mock_cars
 from utils import cached_distance_matrix, cached_directions, haversine_km
@@ -26,7 +26,6 @@ app.add_middleware(
 class RebuildRequest(BaseModel):
     use_api: bool = True
     num_cars: int = 6
-    num_patients: int = 12
     traffic_model: str = "best_guess"   # "best_guess" | "pessimistic" | "optimistic"
 
 class EmergencyRequest(BaseModel):
@@ -51,49 +50,72 @@ def get_state():
     return state
 
 @app.post("/rebuild_routes")
-def rebuild_routes(req: RebuildRequest):
-    num_cars = req.num_cars
-    num_patients = req.num_patients
-    use_api = req.use_api
-    traffic_model = req.traffic_model
+def rebuild_routes(body: dict = Body(default={})):
+    """
+    Build (or rebuild) routes using the current patients in state.
 
-    print(
-        f"🧱 Rebuilding routes — cars={num_cars}, patients={num_patients}, "
-        f"use_api={use_api}, traffic_model={traffic_model}"
-    )
+    This endpoint is intentionally very tolerant:
+    - accepts any JSON object
+    - reads num_cars, use_api, traffic_model if present
+    - falls back to safe defaults otherwise
+    """
+    # Ambil nilai dari body, kalau tidak ada pakai default
+    use_api = body.get("use_api", True)
+    num_cars = body.get("num_cars", 6)
+    traffic_model = body.get("traffic_model", "best_guess")
 
-    state['patients'] = generate_mock_patients(num_patients)
+    # Paksa ke tipe yang aman
+    try:
+        num_cars = int(num_cars)
+    except Exception:
+        num_cars = 6
+
+    if traffic_model not in ("best_guess", "pessimistic", "optimistic"):
+        traffic_model = "best_guess"
+
+    use_api = bool(use_api)
+
+    print(f"🧱 Rebuilding routes — cars={num_cars}, use_api={use_api}, traffic_model={traffic_model}")
+
+    state['use_api'] = use_api
+    state['traffic_model'] = traffic_model
+
+    # (Re)create cars at the depot
     state['cars'] = generate_mock_cars(num_cars)
-    state['routes'] = None
-    state['car_positions'] = []
-    state['car_seq_positions'] = []
+    state['car_positions'] = [c['location'] for c in state['cars']]
+    state['car_seq_positions'] = [[] for _ in range(num_cars)]
     state['car_progress'] = [0] * num_cars
     state['served_nodes'] = [set() for _ in range(num_cars)]
-    state['car_wait_until'] = [0.0] * num_cars 
-    state['plan_start_times'] = [state['sim_time']] * num_cars          # ← baru
-    state['sim_time'] = time.time()     
+    state['etas'] = {}
     state['last_update'] = time.time()
-    state['traffic_model'] = traffic_model      # <--- simpan
-    state['use_api'] = use_api                  # <--- simpan
+
+    if not state['patients']:
+        return {
+            "ok": True,
+            "routes_built": False,
+            "reason": "no patients set"
+        }
 
     update_routes(num_cars=num_cars)
-    return {"routes": state['routes'], "ok": True}
+
+    return {"ok": True, "routes_built": True, "routes": state['routes']}
 
 @app.post("/set_patients_and_build_routes")
 def set_patients_and_build_routes(req: PatientBatchRequest):
     """
-    Dipanggil oleh backend utama:
-    - Mengirim daftar pasien dalam bentuk JSON
-    - Mengatur jumlah mobil
-    - Mengatur pengaturan traffic (use_api + traffic_model)
-    - Langsung hitung ulang rute berdasarkan pasien tersebut
+    Receive patients from the main backend and store them in the VRP state.
+
+    NOTE:
+    Despite the old name, this endpoint no longer builds routes automatically.
+    Routes will only be generated when /rebuild_routes is called
+    from the frontend (e.g., when the user clicks "Generate routes").
     """
     try:
         num_cars = req.num_cars
         use_api = req.use_api
-        traffic_model = req.traffic_model   # <--- AMBIL DARI REQUEST
+        traffic_model = req.traffic_model
 
-        # Konversi input ke format internal state
+        # Convert input to internal format
         patients = []
         for p in req.patients:
             patients.append({
@@ -102,33 +124,37 @@ def set_patients_and_build_routes(req: PatientBatchRequest):
                 "emergency": p.emergency
             })
 
+        # Store patients
         state['patients'] = patients
-        state['cars'] = generate_mock_cars(num_cars)  # sementara mobil masih dummy di depot
+
+        # Store traffic settings, but DO NOT build routes yet
+        state['traffic_model'] = traffic_model
+        state['use_api'] = use_api
+
+        # Reset all routing-related state
+        state['cars'] = []
         state['routes'] = None
         state['car_positions'] = []
         state['car_seq_positions'] = []
-        state['car_progress'] = [0] * num_cars
-        state['served_nodes'] = [set() for _ in range(num_cars)]
-        state['last_update'] = time.time()
+        state['car_progress'] = []
+        state['served_nodes'] = []
+        state['etas'] = {}
+        state['car_wait_until'] = []
+        state['plan_start_times'] = []
         state['depot'] = DEPOT_COORD
-
-        # 🔴 BAGIAN PENTING: simpan setting traffic ke state
-        state['traffic_model'] = traffic_model    # <---
-        state['use_api'] = use_api                # <---
-
-        # Hitung rute (nanti update_routes akan baca traffic_model & use_api dari state)
-        update_routes(num_cars=num_cars)
+        state['last_update'] = time.time()
 
         return {
             "ok": True,
             "num_cars": num_cars,
             "num_patients": len(patients),
-            "routes": state['routes']
+            "routes_built": False
         }
     except Exception as e:
         import traceback
         print("set_patients_and_build_routes() error:", traceback.format_exc())
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.post("/add_emergency")
 def add_emergency(req: EmergencyRequest):
@@ -712,6 +738,36 @@ def move_cars_step():
     except Exception as e:
         print("move_cars_step error:", e)
 
+@app.post("/reset_simulation")
+def reset_simulation():
+    """
+    Reset routing state back to "just after patients are loaded":
+    - KEEP patients
+    - Clear cars, routes, ETAs, simulation timing
+    - Do NOT rebuild routes here.
+    Routes will be generated only when /rebuild_routes is called.
+    """
+    # 🚫 JANGAN sentuh state['patients'] di sini!
+    # state['patients'] tetap apa adanya dari /set_patients_and_build_routes
+
+    state['cars'] = []
+    state['routes'] = None
+    state['car_positions'] = []
+    state['car_seq_positions'] = []
+    state['car_progress'] = []
+    state['served_nodes'] = []
+    state['etas'] = {}
+    state['car_wait_until'] = []
+    state['plan_start_times'] = []
+
+    # reset simulasi waktu
+    now = time.time()
+    state['sim_time'] = now
+    state['last_update'] = now
+    state['running'] = True
+
+    return {"ok": True}
+
 
 
 def simulation_loop():
@@ -735,16 +791,19 @@ threading.Thread(target=simulation_loop, daemon=True).start()
 # -----------------------------
 # Startup event
 # -----------------------------
+
 @app.on_event("startup")
 def startup():
-    state['patients'] = []  # jangan terlalu banyak
-    state['cars'] = generate_mock_cars(num=6)
-    state['car_positions'] = [c['location'] for c in state['cars']]
-    state['car_progress'] = [0] * len(state['cars'])
-    state['served_nodes'] = [set() for _ in state['cars']]   # ← di sini
-    state['car_wait_until'] = [0.0] * len(state['cars'])   # ← baru
+
+    state['patients'] = []
+    state['cars'] = []
+    state['routes'] = None
+    state['car_positions'] = []
+    state['car_seq_positions'] = []
+    state['car_progress'] = []
+    state['served_nodes'] = []
+    state['etas'] = {}
+    state['car_wait_until'] = []
     state['sim_time'] = time.time()
     state['last_update'] = time.time()
     state['running'] = True
-    update_routes()
-

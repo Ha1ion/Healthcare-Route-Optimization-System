@@ -32,16 +32,16 @@ export const vrpStatus = () => vrpClient.get('/status');
 
 export const vrpRebuildRoutes = (
   numCars = 6,
-  numPatients = 12,
   useApi = true,
   trafficModel = "best_guess"
 ) =>
   vrpClient.post('/rebuild_routes', {
     num_cars: numCars,
-    num_patients: numPatients,
     use_api: useApi,
     traffic_model: trafficModel,
   });
+
+
 
 export const vrpSetPatientsAndBuildRoutes = (payload) =>
   vrpClient.post('/set_patients_and_build_routes', payload);
@@ -51,13 +51,9 @@ export const vrpAddEmergency = (lat, lon, level = 'critical') =>
 
 export const vrpRandomNearDepot = () => vrpClient.get('/random_near_depot');
 
-export const vrpReset = (numCars = 6, numPatients = 12) =>
-  vrpClient.post('/rebuild_routes', {
-    num_cars: numCars,
-    num_patients: numPatients,
-    use_api: false,
-    traffic_model: "best_guess",
-  });
+export const vrpResetSimulation = () =>
+  vrpClient.post('/reset_simulation');
+
 // aaaaaaaaaa
 export const getPatients = () => apiClient.get('/patients');
 

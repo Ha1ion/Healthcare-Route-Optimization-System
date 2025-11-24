@@ -119,7 +119,7 @@ const BottomPanel = ({
             `}
                     >
                         <LuRefreshCw className={`w-4 h-4 ${rebuildLoading ? 'animate-spin' : ''}`} />
-                        {rebuildLoading ? 'Optimizing...' : 'Rebuild Routes'}
+                        {rebuildLoading ? 'Optimizing...' : 'Build Routes'}
                     </button>
 
                     <button
