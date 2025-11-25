@@ -11,6 +11,15 @@ const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+/*
+const apiClient = axios.create({
+  baseURL: 'http://localhost:5000/api',
+  headers: { 'Content-Type': 'application/json' }
+});
+
+*/
+
 // aaaaaaaaaa
 const vrpClient = axios.create({
   baseURL: 'http://localhost:8000',
@@ -82,12 +91,13 @@ export const getSpatialCoverage = (lat, lon, time) => {
   // json-server 不太會處理 query params，所以我們直接抓固定的假資料
   return apiClient.get('/spatial-coverage');
 };
+//apiClient.get('/spatial/coverage', { params: { lat, lon, time } });
 
 export const getGraphAlternatives = (patientId, requestedTime) => {
   // json-server 不太會處理 POST，所以我們用 GET 抓固定的假資料
   return apiClient.get('/graph-alternatives');
 };
-
+//apiClient.post('/graph/alternatives', { patient_id: patientId, requested_time: requestedTime });
 
 /**
  * ⚙️ C. 非同步任務 API (Async Task APIs)
@@ -96,16 +106,18 @@ export const requestRouteOptimization = (appointmentIds, carId) => {
   // json-server 不會真的執行 Celery，所以我們用 GET 抓固定的假 task_id
   return apiClient.get('/optimize-route');
 };
+//apiClient.post('/optimize/route', { appointments: appointmentIds, car_id: carId });
 
 export const requestEmergencyOptimization = (patientId, urgency) => {
   return apiClient.get('/optimize-emergency');
 };
+//apiClient.post('/optimize/emergency', { patient_id: patientId, urgency });
 
 export const getTaskResult = (taskId) => {
   // 我們總是回傳固定的 "SUCCESS" 結果，用於測試
   return apiClient.get('/task-result');
 };
-
+//apiClient.get(`/task-result/${taskId}`);
 
 /**
  * 🚦 D. 即時數據 API (Real-Time Data APIs)
