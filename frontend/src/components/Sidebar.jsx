@@ -13,7 +13,7 @@ const Sidebar = () => {
     { to: "/patients", icon: LuUsers, label: "病患管理" },
     { to: "/doctors", icon: LuStethoscope, label: "醫生管理" },
     { to: "/patrol-cars", icon: LuCar, label: "巡邏車管理" },
-    { to: "/route-planner", icon: LuRoute, label: "路線規劃" },
+    { to: "/route-planner", icon: LuRoute, label: "車輛追蹤" },
   ];
 
   return (
