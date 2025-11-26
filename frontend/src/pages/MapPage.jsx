@@ -192,19 +192,19 @@ const MapPage = () => {
     }
   };
 
-const handleReset = async () => {
-  try {
-    setRebuildLoading(true);
-    await vrpResetSimulation();        // ⬅️ TANPA ARGUMEN
-    const resp = await vrpGetState();
-    setVrpState(resp.data);
-  } catch (err) {
-    console.error("Gagal reset:", err);
-    alert("Gagal reset. Cek console/log backend.");
-  } finally {
-    setRebuildLoading(false);
-  }
-};
+  const handleReset = async () => {
+    try {
+      setRebuildLoading(true);
+      await vrpResetSimulation();        // ⬅️ TANPA ARGUMEN
+      const resp = await vrpGetState();
+      setVrpState(resp.data);
+    } catch (err) {
+      console.error("Gagal reset:", err);
+      alert("Gagal reset. Cek console/log backend.");
+    } finally {
+      setRebuildLoading(false);
+    }
+  };
 
 
   const handleLocateUser = () => {

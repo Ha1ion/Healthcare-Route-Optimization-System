@@ -30,8 +30,8 @@ const DoctorManagement = () => {
     <div className="p-8 max-w-7xl mx-auto">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">醫生管理 (Doctor Management)</h1>
-          <p className="text-gray-500 mt-1">管理所有醫生的排班、專長和聯絡資訊。</p>
+          <h1 className="text-2xl font-bold text-gray-900">Doctor Management</h1>
+          <p className="text-gray-500 mt-1">醫生列表</p>
         </div>
         <button className="bg-brand-600 hover:bg-brand-700 text-white font-medium py-2 px-4 rounded-lg transition-colors flex items-center gap-2 shadow-sm">
           <LuUserPlus className="w-5 h-5" /> 新增醫生

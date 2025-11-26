@@ -31,8 +31,8 @@ const PatientManagement = () => {
 
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">病患管理 (Patient Management)</h1>
-          <p className="text-gray-500 mt-1">這裡是從 (假) API 載入的病患列表。</p>
+          <h1 className="text-2xl font-bold text-gray-900">Patient Management</h1>
+          <p className="text-gray-500 mt-1">病患列表</p>
         </div>
         <button className="bg-brand-600 hover:bg-brand-700 text-white font-medium py-2 px-4 rounded-lg transition-colors flex items-center gap-2 shadow-sm">
           <LuUserPlus className="w-5 h-5" /> 新增病患

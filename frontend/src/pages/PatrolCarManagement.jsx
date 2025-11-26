@@ -28,8 +28,8 @@ const PatrolCarManagement = () => {
   return (
     <div className="p-8 max-w-7xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">巡邏車管理 (Patrol Cars)</h1>
-        <p className="text-gray-500 mt-1">這裡是從 (假) API 載入的巡邏車即時狀態列表。</p>
+        <h1 className="text-2xl font-bold text-gray-900">Patrol Cars Management</h1>
+        <p className="text-gray-500 mt-1"></p>
       </div>
 
       {loading && (
