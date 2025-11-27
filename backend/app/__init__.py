@@ -18,6 +18,7 @@ def create_app():
     from .api.routes_graph import bp as graph_bp
     from .api.routes_optimize import bp as optimize_bp
     from .api.routes_traffic import bp as traffic_bp
+    from .api.routes_doctors import bp as doctors_bp
 
     app.register_blueprint(patients_bp, url_prefix="/api")
     app.register_blueprint(appointments_bp, url_prefix="/api")
@@ -26,5 +27,6 @@ def create_app():
     app.register_blueprint(graph_bp, url_prefix="/api")
     app.register_blueprint(optimize_bp, url_prefix="/api")
     app.register_blueprint(traffic_bp, url_prefix="/api")
+    app.register_blueprint(doctors_bp, url_prefix="/api")
 
     return app
