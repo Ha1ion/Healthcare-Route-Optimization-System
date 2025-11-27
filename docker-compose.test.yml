@@ -1,0 +1,26 @@
+# Test script for database
+# https://hackmd.io/@rcu0613/rJel1qYrWWl
+
+version: '3.8'
+services:
+  # PostGIS 空間資料庫
+  db-spatial:
+    image: postgis/postgis:15-3.3
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: healthcare_db
+    ports:
+      - "5432:5432"
+    volumes:
+      # 自動執行初始化腳本
+      - ./database/init_spatial.sql:/docker-entrypoint-initdb.d/init_spatial.sql
+
+  # Neo4j 圖形資料庫
+  db-graph:
+    image: neo4j:5.12.0
+    environment:
+      NEO4J_AUTH: neo4j/password
+    ports:
+      - "7474:7474" # HTTP (原本寫錯成 --)
+      - "7687:7687" # Bolt (原本寫錯成 --)
