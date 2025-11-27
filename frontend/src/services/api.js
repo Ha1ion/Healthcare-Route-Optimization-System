@@ -1,24 +1,24 @@
 import axios from 'axios';
 // 1. 建立一個共用的 Axios "Client"
-const apiClient = axios.create({
-  /**
-   * 這是 API 的基礎路徑
-   * * 我們會啟動 json-server 在 3001 port，所以我們指向它。
-   * 當後端同學準備好後，我們再把它改成 Vite 的代理路徑 '/api'
-   */
-  baseURL: 'http://localhost:3001',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
+//const apiClient = axios.create({
+/**
+ * 這是 API 的基礎路徑
+ * * 我們會啟動 json-server 在 3001 port，所以我們指向它。
+ * 當後端同學準備好後，我們再把它改成 Vite 的代理路徑 '/api'
+ */
+//  baseURL: 'http://localhost:3001',
+//  headers: {
+//    'Content-Type': 'application/json',
+//  },
+//});
 
-/*
+
+
 const apiClient = axios.create({
   baseURL: 'http://localhost:5000/api',
-  headers: { 'Content-Type': 'application/json' }
+  headers: { 'Content-Type': 'application/json' },
 });
 
-*/
 
 // aaaaaaaaaa
 const vrpClient = axios.create({
@@ -82,7 +82,6 @@ export const getAppointments = (date) => {
 };
 
 export const createAppointment = (appointmentData) => apiClient.post('/appointments', appointmentData);
-
 
 /**
  * 📍 B. 資料庫查詢 API (DB Query APIs)
