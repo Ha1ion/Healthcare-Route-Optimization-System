@@ -36,6 +36,14 @@ pip install -r requirements.txt
 uvicorn api:app --reload --port 8000
 ```
 - 網址：http://localhost:8000
+
+### 4. backend
+```bash
+cd backend
+pip install -r requirements.txt
+python run.py
+```
+
 ## 1. 專案總覽 (Overview)
 本專案旨在開發一個全面的醫療保健系統，以應對許多人在獲取醫療服務時面臨的地理或物理障礙。
 系統將持續監測患者健康狀況，並整合**空間與圖形資料庫技術**，不僅提高患者福祉，同時也優化醫療服務提供者的營運效率。
