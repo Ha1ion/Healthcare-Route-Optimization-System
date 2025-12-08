@@ -68,8 +68,8 @@ const PatientManagement = () => {
                   <td className="px-6 py-4 text-sm text-gray-900 font-medium">{patient.id}</td>
                   <td className="px-6 py-4 text-sm text-gray-700">{patient.name}</td>
                   <td className="px-6 py-4 text-sm text-gray-600 font-mono">
-                    {patient.location.coordinates ?
-                      `[${patient.location.coordinates[0]}, ${patient.location.coordinates[1]}]` :
+                    {patient.lat && patient.lon ?
+                      `[${patient.lon}, ${patient.lat}]` :
                       'N/A'
                     }
                   </td>

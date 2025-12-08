@@ -66,8 +66,8 @@ const PatrolCarManagement = () => {
                     </span>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-600 font-mono">
-                    {car.location.coordinates ?
-                      `[${car.location.coordinates[0]}, ${car.location.coordinates[1]}]` :
+                    {car.lat && car.lon ?
+                      `[${car.lon}, ${car.lat}]` :
                       'N/A'
                     }
                   </td>

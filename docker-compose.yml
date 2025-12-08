@@ -5,7 +5,7 @@ services:
   db-spatial:
     image: postgis/postgis:15-3.3
     env_file:
-      - ./.env          # 從 .env 載入 POSTGRES_USER / PASSWORD / DB 等
+      - ./.env # 從 .env 載入 POSTGRES_USER / PASSWORD / DB 等
     environment:
       POSTGRES_HOST: ${POSTGRES_HOST}
       POSTGRES_PORT: ${POSTGRES_PORT}
@@ -13,18 +13,32 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - ./database/init_spatial.sql:/docker-entrypoint-initdb.d/init_spatial.sql
 
   # Neo4j 圖形資料庫
   db-graph:
     image: neo4j:5.12.0
-    env_file:
-      - ./.env          # 從 .env 載入 NEO4J_AUTH
     environment:
       NEO4J_AUTH: ${NEO4J_AUTH}
     ports:
       - "7474:7474"
       - "7687:7687"
 
+  # 自動資料填充 (Seeder)
+  adb-seeder:
+    build: ./backend
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db-spatial
+      POSTGRES_PORT: 5432 # 容器內部互連用預設 5432 (非 host 的 5433)
+      NEO4J_URI: bolt://db-graph:7687
+    volumes:
+      - ./backend:/app
+    command: python seed_data.py
+    depends_on:
+      - db-spatial
+      - db-graph
+    networks:
+      - default

@@ -747,8 +747,8 @@ def reset_simulation():
     - Do NOT rebuild routes here.
     Routes will be generated only when /rebuild_routes is called.
     """
-    # 🚫 JANGAN sentuh state['patients'] di sini!
-    # state['patients'] tetap apa adanya dari /set_patients_and_build_routes
+    # Clear patients as requested by user ("Reset People")
+    state['patients'] = []
 
     state['cars'] = []
     state['routes'] = None

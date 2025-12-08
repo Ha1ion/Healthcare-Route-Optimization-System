@@ -1,26 +1,90 @@
-# Test script for database
-# https://hackmd.io/@rcu0613/rJel1qYrWWl
-
 version: '3.8'
+
 services:
-  # PostGIS 空間資料庫
+  # 1. PostGIS Spatial Database
   db-spatial:
     image: postgis/postgis:15-3.3
+    env_file:
+      - ./.env
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: healthcare_db
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
-      # 自動執行初始化腳本
       - ./database/init_spatial.sql:/docker-entrypoint-initdb.d/init_spatial.sql
 
-  # Neo4j 圖形資料庫
+  # 2. Neo4j Graph Database
   db-graph:
     image: neo4j:5.12.0
+    # Do NOT load all .env, only AUTH. Avoids NEO4J_URI crash.
     environment:
-      NEO4J_AUTH: neo4j/password
+      NEO4J_AUTH: ${NEO4J_AUTH}
     ports:
-      - "7474:7474" # HTTP (原本寫錯成 --)
-      - "7687:7687" # Bolt (原本寫錯成 --)
+      - "7474:7474"
+      - "7687:7687"
+
+  # 3. Main Backend (Flask)
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      # Override DB connections for internal network
+      POSTGRES_HOST: db-spatial
+      POSTGRES_PORT: 5432
+      NEO4J_URI: bolt://db-graph:7687
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./backend:/app
+    command: python run.py
+    depends_on:
+      - db-spatial
+      - db-graph
+
+  # 4. Route Optimization Backend (FastAPI)
+  route-opt:
+    build: ./backend/route_opt
+    env_file: .env
+    environment:
+      # Assuming it needs DB access too? Or at least needs to be in network.
+      POSTGRES_HOST: db-spatial
+      POSTGRES_PORT: 5432
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/route_opt:/app
+    command: uvicorn api:app --host 0.0.0.0 --port 8000
+    depends_on:
+      - backend
+
+  # 5. Frontend (React + Nginx)
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80" # Map host 3000 to container 80 (nginx)
+    depends_on:
+      - backend
+      - route-opt
+
+  # 6. Database Seeder
+  adb-seeder:
+    build: ./backend
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db-spatial
+      POSTGRES_PORT: 5432
+      NEO4J_URI: bolt://db-graph:7687
+    volumes:
+      - ./backend:/app
+    command: python seed_data.py
+    depends_on:
+      - db-spatial
+      - db-graph
+
+networks:
+  default:
+    driver: bridge

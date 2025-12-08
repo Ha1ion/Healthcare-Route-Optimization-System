@@ -33,3 +33,12 @@ INSERT INTO patrol_cars (car_identifier, status, location) VALUES
 ('car-002', 'busy', ST_SetSRID(ST_MakePoint(120.693, 24.183), 4326)),
 ('car-003', 'idle', ST_SetSRID(ST_MakePoint(120.643, 24.163), 4326))
 ON CONFLICT (car_identifier) DO NOTHING;
+
+INSERT INTO patients (name, location, address) VALUES
+('王大明', ST_SetSRID(ST_MakePoint(120.662, 24.150), 4326), '台中市西區'),
+('陳小美', ST_SetSRID(ST_MakePoint(120.685, 24.175), 4326), '台中市北區'),
+('張三', ST_SetSRID(ST_MakePoint(120.650, 24.160), 4326), '台中市西屯區'),
+('李四', ST_SetSRID(ST_MakePoint(120.700, 24.190), 4326), '台中市北屯區'),
+('王五', ST_SetSRID(ST_MakePoint(120.630, 24.155), 4326), '台中市南屯區'),
+('周六', ST_SetSRID(ST_MakePoint(120.750, 24.185), 4326), '台中市南屯區')
+ON CONFLICT DO NOTHING;

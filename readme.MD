@@ -4,13 +4,48 @@
 ```bash
 git pull origin main
 ```
+## 現在有兩個docker compose
+一般的是 step by step
+test是一鍵啟動
 
-## Quick Start
+## One-Click Quick Start
+這是最快速的啟動方式，會自動打包並啟動所有服務 (Frontend, Backend, Database)。
 
-跟大家說一下 大家要抓下來測試的話 現在分三個部分，要開 **三個Terminal** 分別執行
-然後到前端的畫面看
+```bash
+docker-compose -f docker-compose.test.yml up -d --build
+```
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:5000/api
+- **Route Engine**: http://localhost:8000/docs
 
-### 1. Frontend
+若要 **暫停 (Stop)** 服務（下次可快速啟動）：
+```bash
+docker-compose -f docker-compose.test.yml stop
+```
+
+若要 **完全移除 (Down)** 容器與網路（清除暫存）：
+```bash
+docker-compose -f docker-compose.test.yml down
+```
+
+---
+
+## Manual Setup (Step-by-Step)
+
+跟大家說一下 大家要抓下來測試的話 現在分四個部分，建議開 **四個 Terminal** 分別執行，以便觀察 Log。
+
+### 1. Database (Docker)
+啟動 Postgres (GIS) 和 Neo4j (Graph) 資料庫。
+```bash
+docker-compose up -d --build
+```
+> 第一次啟動會自動執行 seeding 腳本填入假資料。
+
+```bash
+docker-compose down 
+```
+
+### 2. Frontend
 ```bash
 cd frontend
 npm install  # 第一次才需要
@@ -18,31 +53,27 @@ npm start
 ```
 - 網址：http://localhost:3000
 
-### 2. Mock API (用於病患/醫生管理頁面)
-因為後端還沒寫 所以用 mock api 抓 frontend/db.json 的假資料
+### 3. Backend (Main API)
+負責病患管理、醫生管理、與資料庫溝通。
 ```bash
-cd frontend
-npm run mock-api
+cd backend
+python3 -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python run.py
 ```
-- 網址：http://localhost:3001
+- 網址：http://localhost:5000/api
 
-### 3. route 後端 (用於地圖路徑模擬)
+### 4. Route Backend (Optimization Engine)
+負責路徑規劃演算法。
 ```bash
 cd backend/route_opt
-# 可以開個虛擬環境
 python3 -m venv venv
 source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn api:app --reload --port 8000
 ```
 - 網址：http://localhost:8000
-
-### 4. backend
-```bash
-cd backend
-pip install -r requirements.txt
-python run.py
-```
 
 ## 1. 專案總覽 (Overview)
 本專案旨在開發一個全面的醫療保健系統，以應對許多人在獲取醫療服務時面臨的地理或物理障礙。

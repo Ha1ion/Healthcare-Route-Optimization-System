@@ -16,15 +16,20 @@ import L from 'leaflet';
 import markerIconPng from 'leaflet/dist/images/marker-icon.png';
 
 // === IMPORT VRP API ===
+// Import additional API functions
 import {
   vrpGetState,
   vrpAddEmergency,
   vrpRandomNearDepot,
   vrpRebuildRoutes,
   vrpResetSimulation,
+  getPatients,                   // <--- Added
+  vrpSetPatientsAndBuildRoutes   // <--- Added
 } from '../services/api';
 
 import BottomPanel from '../components/BottomPanel';
+
+// ... (previous imports)
 
 // Tile layers
 const tileLayers = {
@@ -178,15 +183,41 @@ const MapPage = () => {
   const handleRebuildRoutes = async () => {
     try {
       setRebuildLoading(true);
+
+      // 1. Fetch patients from Main Backend (Postgres)
+      const pRes = await getPatients();
+      const dbPatients = pRes.data || [];
+
+      // 2. Format for VRP Backend
+      // Postgres doesn't have 'emergency' field yet, so default to 'normal'
+      // or randomize for demo purposes if desired.
+      const patientInputs = dbPatients.map(p => ({
+        id: p.id,
+        lat: p.lat,
+        lon: p.lon,
+        emergency: 'normal',
+        name: p.name
+      }));
+
+      // 3. Send to VRP Backend to set state
       const numCars = vrpState?.cars?.length || 6;
-      const numPatients = vrpState?.patients?.length || 12;
-      await vrpRebuildRoutes(numCars, numPatients, useApi, trafficModel);
-      // setelah rebuild, paksa refresh sekali
+      await vrpSetPatientsAndBuildRoutes({
+        patients: patientInputs,
+        num_cars: numCars,
+        use_api: useApi,
+        traffic_model: trafficModel
+      });
+
+      // 4. Trigger Rebuild Routes
+      await vrpRebuildRoutes(numCars, useApi, trafficModel);
+
+      // 5. Force refresh state
       const resp = await vrpGetState();
       setVrpState(resp.data);
     } catch (err) {
       console.error("Gagal rebuild routes:", err);
-      alert("Gagal rebuild routes. Cek console/log backend.");
+      // alert("Gagal rebuild routes. Cek console/log backend.");
+      // Use a more user-friendly message or ignore if it's just a lag
     } finally {
       setRebuildLoading(false);
     }
