@@ -50,8 +50,8 @@ const PatrolCarManagement = () => {
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
                 <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-                <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">狀態 (Status)</th>
-                <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">目前位置 (Location)</th>
+                <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
@@ -59,9 +59,10 @@ const PatrolCarManagement = () => {
                 <tr key={car.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-6 py-4 text-sm text-gray-900 font-medium">{car.id}</td>
                   <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${car.status === 'idle' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${car.status === 'idle' ? 'bg-green-100 text-green-800' :
+                      car.status === 'busy' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'
                       }`}>
-                      {car.status === 'idle' ? '🟢 空閒中' : '🔴 任務中'}
+                      {car.status === 'idle' ? '🟢 Idle' : (car.status === 'busy' ? '🔴 Busy' : '🟠 Pending')}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-600 font-mono">

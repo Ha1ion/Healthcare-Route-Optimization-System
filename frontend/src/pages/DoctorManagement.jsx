@@ -56,10 +56,9 @@ const DoctorManagement = () => {
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
                 <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-                <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">姓名 (Name)</th>
-                <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">專長 (Specialty)</th>
-                <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">狀態 (Status)</th>
-                <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">操作 (Actions)</th>
+                <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Specialty</th>
+                <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
@@ -71,11 +70,8 @@ const DoctorManagement = () => {
                   <td className="px-6 py-4">
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${doc.status === 'available' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                       }`}>
-                      {doc.status === 'available' ? '🟢 可排班' : '🔴 忙碌中'}
+                      {doc.status === 'available' ? '🟢 Available' : (doc.status === 'busy' ? '🔴 Busy' : '⚪ On Leave')}
                     </span>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <button className="text-brand-600 hover:text-brand-800 text-sm font-medium hover:underline">查看班表</button>
                   </td>
                 </tr>
               ))}

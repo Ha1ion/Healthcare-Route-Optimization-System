@@ -12,7 +12,7 @@ import axios from 'axios';
 //  },
 //});
 
-
+//   baseURL: 'http://localhost:5000/api',
 
 const apiClient = axios.create({
   baseURL: 'http://localhost:5000/api',
@@ -25,15 +25,6 @@ const vrpClient = axios.create({
   baseURL: 'http://localhost:8000',
   headers: { 'Content-Type': 'application/json' },
 });
-
-// 2. 實作 API Spec (把 Spec 翻譯成函式)
-/**
- * 🩺 A. 核心資料 (Core Data)
- */
-
-// ======================
-// VRP BACKEND (FastAPI)
-// ======================
 
 export const vrpGetState = () => vrpClient.get('/state');
 
