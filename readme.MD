@@ -21,6 +21,7 @@ docker-compose -f docker-compose.test.yml up -d --build
 若要 **暫停 (Stop)** 服務（下次可快速啟動）：
 ```bash
 docker-compose -f docker-compose.test.yml stop
+docker-compose -f docker-compose.test.yml start
 ```
 
 若要 **完全移除 (Down)** 容器與網路（清除暫存）：
