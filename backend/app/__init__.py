@@ -1,8 +1,10 @@
 from flask import Flask, jsonify
+from flask_cors import CORS
 from .extensions import init_extensions
 
 def create_app():
     app = Flask(__name__)
+    CORS(app)  # Enable CORS for all routes
     app.config.from_object("app.config.Config")
     init_extensions(app)
 

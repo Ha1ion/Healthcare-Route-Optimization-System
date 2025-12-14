@@ -16,6 +16,11 @@ services:
       - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - ./database/init_spatial.sql:/docker-entrypoint-initdb.d/init_spatial.sql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   # 2. Neo4j Graph Database
   db-graph:
@@ -26,6 +31,11 @@ services:
     ports:
       - "7474:7474"
       - "7687:7687"
+    healthcheck:
+      test: [ "CMD-SHELL", "wget --no-verbose --tries=1 --spider localhost:7474 || exit 1" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   # 3. Main Backend (Flask)
   backend:
@@ -42,8 +52,10 @@ services:
       - ./backend:/app
     command: python run.py
     depends_on:
-      - db-spatial
-      - db-graph
+      db-spatial:
+        condition: service_healthy
+      db-graph:
+        condition: service_healthy
 
   # 4. Route Optimization Backend (FastAPI)
   route-opt:
@@ -80,10 +92,13 @@ services:
       NEO4J_URI: bolt://db-graph:7687
     volumes:
       - ./backend:/app
+      - ./database:/database
     command: python seed_data.py
     depends_on:
-      - db-spatial
-      - db-graph
+      db-spatial:
+        condition: service_healthy
+      db-graph:
+        condition: service_healthy
 
 networks:
   default:

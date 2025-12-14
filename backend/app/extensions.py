@@ -31,20 +31,29 @@ def init_postgres_pool(app, minconn=1, maxconn=10):
     global _pg_pool
     if _pg_pool is None:
         cfg = app.config
-        try:
-            _pg_pool = psycopg2.pool.ThreadedConnectionPool(
-                minconn,
-                maxconn,
-                host=cfg["POSTGRES_HOST"],
-                port=cfg["POSTGRES_PORT"],
-                user=cfg["POSTGRES_USER"],
-                password=cfg["POSTGRES_PASSWORD"],
-                database=cfg["POSTGRES_DB"],
-            )
-            logger.info("Postgres connection pool initialized")
-        except Exception as e:
-            logger.exception("Failed to init Postgres pool: %s", e)
-            raise
+        retries = 5
+        import time
+        for i in range(retries):
+            try:
+                _pg_pool = psycopg2.pool.ThreadedConnectionPool(
+                    minconn,
+                    maxconn,
+                    host=cfg["POSTGRES_HOST"],
+                    port=cfg["POSTGRES_PORT"],
+                    user=cfg["POSTGRES_USER"],
+                    password=cfg["POSTGRES_PASSWORD"],
+                    database=cfg["POSTGRES_DB"],
+                )
+                logger.info("Postgres connection pool initialized")
+                break
+            except Exception as e:
+                if i < retries - 1:
+                    wait_time = (i + 1) * 2  # Linear backoff: 2s, 4s, 6s...
+                    logger.warning(f"Failed to init Postgres pool (attempt {i+1}/{retries}): {e}. Retrying in {wait_time}s...")
+                    time.sleep(wait_time)
+                else:
+                    logger.exception("Failed to init Postgres pool after retries: %s", e)
+                    raise
         
 def get_pg_conn():
     """
@@ -95,12 +104,23 @@ def init_neo4j_driver(app):
         auth_user = cfg.get("NEO4J_USER")
         auth_pass = cfg.get("NEO4J_PASSWORD")
         uri = cfg.get("NEO4J_URI")
-        try:
-            _neo4j_driver = GraphDatabase.driver(uri, auth=(auth_user, auth_pass))
-            logger.info("Neo4j driver initialized")
-        except Exception as e:
-            logger.exception("Failed to init Neo4j driver: %s", e)
-            raise
+        retries = 5
+        import time
+        for i in range(retries):
+            try:
+                _neo4j_driver = GraphDatabase.driver(uri, auth=(auth_user, auth_pass))
+                # Verify connectivity
+                _neo4j_driver.verify_connectivity()
+                logger.info("Neo4j driver initialized")
+                break
+            except Exception as e:
+                if i < retries - 1:
+                    wait_time = (i + 1) * 2
+                    logger.warning(f"Failed to init Neo4j driver (attempt {i+1}/{retries}): {e}. Retrying in {wait_time}s...")
+                    time.sleep(wait_time)
+                else:
+                    logger.exception("Failed to init Neo4j driver after retries: %s", e)
+                    raise
         
 def get_neo4j_driver():
     if _neo4j_driver is None:

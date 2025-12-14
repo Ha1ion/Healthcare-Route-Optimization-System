@@ -31,8 +31,12 @@ CREATE INDEX IF NOT EXISTS idx_patients_location ON patients USING GIST (locatio
 INSERT INTO patrol_cars (car_identifier, status, location) VALUES
 ('car-001', 'idle', ST_SetSRID(ST_MakePoint(120.673, 24.147), 4326)),
 ('car-002', 'busy', ST_SetSRID(ST_MakePoint(120.693, 24.183), 4326)),
-('car-003', 'idle', ST_SetSRID(ST_MakePoint(120.643, 24.163), 4326))
+('car-003', 'idle', ST_SetSRID(ST_MakePoint(120.643, 24.163), 4326)),
+('car-004', 'idle', ST_SetSRID(ST_MakePoint(120.680, 24.155), 4326)),
+('car-005', 'idle', ST_SetSRID(ST_MakePoint(120.710, 24.170), 4326)),
+('car-006', 'offline', ST_SetSRID(ST_MakePoint(120.660, 24.190), 4326))
 ON CONFLICT (car_identifier) DO NOTHING;
+
 
 INSERT INTO patients (name, location, address) VALUES
 ('王大明', ST_SetSRID(ST_MakePoint(120.662, 24.150), 4326), '台中市西區'),

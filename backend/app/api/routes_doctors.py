@@ -8,7 +8,7 @@ bp = Blueprint("doctors", __name__)
 def get_doctors():
     driver = get_neo4j_driver()
     with driver.session() as session:
-        q = "MATCH (d:Doctor) WHERE COALESCE(d.status,'available')='available' RETURN d {.*} AS doctor"
+        q = "MATCH (d:Doctor) OPTIONAL MATCH (d)-[:ASSIGNED_TO]->(c:PatrolCar) RETURN d {.*, assigned_car: c.id} AS doctor ORDER BY d.id ASC"
         res = session.run(q)
         doctors = [r["doctor"] for r in res]
         return jsonify(doctors), 200
