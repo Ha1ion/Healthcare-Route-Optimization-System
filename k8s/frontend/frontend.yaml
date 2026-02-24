@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  labels:
+    app: frontend
+spec:
+  type: NodePort # Exposed for access
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30000 # Example NodePort mapping
+  selector:
+    app: frontend
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  labels:
+    app: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+      initContainers:
+        - name: wait-for-apis
+          image: busybox
+          command: ['sh', '-c', 'until nc -z backend 5000 && nc -z route-opt 8000; do echo waiting for apis; sleep 2; done;']

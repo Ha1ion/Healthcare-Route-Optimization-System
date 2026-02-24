@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: route-opt
+  labels:
+    app: route-opt
+spec:
+  type: ClusterIP
+  ports:
+    - port: 8000
+      targetPort: 8000
+  selector:
+    app: route-opt
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: route-opt
+  labels:
+    app: route-opt
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: route-opt
+  template:
+    metadata:
+      labels:
+        app: route-opt
+    spec:
+      containers:
+        - name: route-opt
+          # Ensure you build and load this image into K3s
+          image: route-opt:latest
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secrets
+          ports:
+            - containerPort: 8000
+          command: ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+      initContainers:
+        - name: wait-for-backend
+          image: busybox
+          command: ['sh', '-c', 'until nc -z backend 5000; do echo waiting for backend; sleep 2; done;']
