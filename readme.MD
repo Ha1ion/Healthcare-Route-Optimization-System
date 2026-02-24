@@ -30,7 +30,6 @@ docker-compose -f docker-compose.test.yml down
 ```
 
 ---
-
 ## Manual Setup (Step-by-Step)
 
 跟大家說一下 大家要抓下來測試的話 現在分四個部分，建議開 **四個 Terminal** 分別執行，以便觀察 Log。

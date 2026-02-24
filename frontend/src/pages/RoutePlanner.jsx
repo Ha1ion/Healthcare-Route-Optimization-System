@@ -195,7 +195,14 @@ const RoutePlanner = () => {
                         <tr key={`${car.carIndex}-${p.node}`} className="border-t border-gray-50">
                           <td className="py-1 pr-2">{idx + 1}</td>
                           <td className="py-1 pr-2">#{p.patientIndex}</td>
-                          <td className="py-1 pr-2 capitalize">{p.emergency}</td>
+                          <td className="py-1 pr-2">
+                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${p.emergency === 'critical' ? 'bg-red-100 text-red-800' :
+                                p.emergency === 'urgent' ? 'bg-yellow-100 text-yellow-800' :
+                                  'bg-green-100 text-green-800'
+                              }`}>
+                              {p.emergency}
+                            </span>
+                          </td>
                           <td className="py-1 pr-2">
                             {p.status === 'Completed' ? (
                               <span className="text-green-700 bg-green-50 px-2 py-0.5 rounded-full text-[11px]">
@@ -211,8 +218,8 @@ const RoutePlanner = () => {
                             {p.status === 'Completed'
                               ? '—'
                               : p.etaMinutes != null
-                              ? `${p.etaMinutes} min`
-                              : 'N/A'}
+                                ? `${p.etaMinutes} min`
+                                : 'N/A'}
                           </td>
                         </tr>
                       ))}

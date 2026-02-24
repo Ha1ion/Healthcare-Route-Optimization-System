@@ -46,8 +46,8 @@ export const vrpRebuildRoutes = (
 export const vrpSetPatientsAndBuildRoutes = (payload) =>
   vrpClient.post('/set_patients_and_build_routes', payload);
 
-export const vrpAddEmergency = (lat, lon, level = 'critical') =>
-  vrpClient.post('/add_emergency', { lat, lon, level });
+export const vrpAddEmergency = (lat, lon, level = 'critical', name = "Emergency Patient", db_id = -1) =>
+  vrpClient.post('/add_emergency', { lat, lon, level, name, db_id });
 
 export const vrpRandomNearDepot = () => vrpClient.get('/random_near_depot');
 
@@ -60,6 +60,8 @@ export const getPatients = () => apiClient.get('/patients');
 export const getPatientById = (id) => apiClient.get(`/patients/${id}`);
 
 export const createPatient = (patientData) => apiClient.post('/patients', patientData);
+
+export const deletePatient = (id) => apiClient.delete(`/patients/${id}`);
 
 export const getPatrolCars = () => apiClient.get('/patrol-cars');
 

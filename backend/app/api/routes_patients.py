@@ -10,7 +10,7 @@ def get_patients():
     conn = get_pg_conn()
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute("SELECT id, name, ST_X(location) AS lon, ST_Y(location) AS lat FROM patients ORDER BY id")
+            cur.execute("SELECT id, name, ST_X(location) AS lon, ST_Y(location) AS lat, status, address FROM patients ORDER BY id")
             rows = cur.fetchall()
             return jsonify(rows), 200
     except Exception as e:
@@ -24,7 +24,7 @@ def get_patient(pid):
     conn = get_pg_conn()
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute("SELECT id, name, ST_X(location) AS lon, ST_Y(location) AS lat FROM patients WHERE id=%s", (pid,))
+            cur.execute("SELECT id, name, ST_X(location) AS lon, ST_Y(location) AS lat, status, address FROM patients WHERE id=%s", (pid,))
             row = cur.fetchone()
             if not row:
                 return jsonify({"error": "not found"}), 404
@@ -39,8 +39,19 @@ def get_patient(pid):
 def create_patient():
     data = request.get_json() or {}
     name = data.get("name")
-    lat = data.get("location", {}).get("coordinates", [None, None])[1] if isinstance(data.get("location"), dict) else data.get("lat")
-    lon = data.get("location", {}).get("coordinates", [None, None])[0] if isinstance(data.get("location"), dict) else data.get("lon")
+    
+    # Handle Location
+    lat = data.get("lat")
+    lon = data.get("lon")
+    if data.get("location") and isinstance(data.get("location"), dict):
+        coords = data.get("location").get("coordinates", [])
+        if len(coords) >= 2:
+            lon, lat = coords[0], coords[1]
+            
+    # Handle optional fields
+    address = data.get("address")
+    status = data.get("status", "Normal")
+
     if not name or lat is None or lon is None:
         return jsonify({"error":"missing name/lat/lon"}), 400
 
@@ -48,10 +59,10 @@ def create_patient():
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute("""
-                INSERT INTO patients (name, location)
-                VALUES (%s, ST_SetSRID(ST_MakePoint(%s, %s), 4326))
-                RETURNING id, name, ST_X(location) AS lon, ST_Y(location) AS lat
-            """, (name, lon, lat))
+                INSERT INTO patients (name, location, address, status)
+                VALUES (%s, ST_SetSRID(ST_MakePoint(%s, %s), 4326), %s, %s)
+                RETURNING id, name, ST_X(location) AS lon, ST_Y(location) AS lat, status, address
+            """, (name, lon, lat, address, status))
             conn.commit()
             new = cur.fetchone()
             return jsonify(new), 201
@@ -81,6 +92,22 @@ def update_patient(pid):
                 cur.execute("UPDATE patients SET location=ST_SetSRID(ST_MakePoint(%s, %s), 4326) WHERE id=%s", (lon, lat, pid))
             conn.commit()
             return jsonify({"status":"ok"}), 200
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 500
+    finally:
+        release_pg_conn()
+@bp.route("/patients/<int:pid>", methods=["DELETE"])
+def delete_patient(pid):
+    conn = get_pg_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM patients WHERE id=%s RETURNING id", (pid,))
+            row = cur.fetchone()
+            conn.commit()
+            if not row:
+                return jsonify({"error": "not found"}), 404
+            return jsonify({"status": "deleted", "id": pid}), 200
     except Exception as e:
         conn.rollback()
         return jsonify({"error": str(e)}), 500

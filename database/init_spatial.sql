@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS patients (
     name VARCHAR(100),
     location GEOMETRY(POINT, 4326),
     address TEXT,
+    status VARCHAR(20) DEFAULT 'Normal',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

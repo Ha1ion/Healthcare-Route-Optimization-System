@@ -32,6 +32,8 @@ class EmergencyRequest(BaseModel):
     lat: float
     lon: float
     level: str = "critical"
+    name: str = "Emergency Patient"
+    db_id: int = -1
 
 # -----------------------------
 # Endpoints
@@ -155,18 +157,10 @@ def set_patients_and_build_routes(req: PatientBatchRequest):
         print("set_patients_and_build_routes() error:", traceback.format_exc())
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.post("/add_emergency")
 def add_emergency(req: EmergencyRequest):
     """
     Tambah 1 pasien emergency baru dan assign ke mobil.
-
-    - Tetap mempertimbangkan jarak (mobil yang dekat).
-    - Untuk 'critical':
-        * Hindari menumpuk terlalu banyak critical di 1 mobil.
-        * Kalau mobil sedang on-the-way ke critical lain, kita kasih penalti besar
-          supaya mobil lain bisa ambil emergency baru.
-        * Kalau ada mobil idle / hanya punya pasien normal → diprioritaskan.
     """
     from utils import haversine_km
 
@@ -174,7 +168,9 @@ def add_emergency(req: EmergencyRequest):
     new_patient = {
         "id": new_id,
         "location": (req.lat, req.lon),
-        "emergency": req.level
+        "emergency": req.level,
+        "name": req.name,
+        "db_id": req.db_id
     }
     state['patients'].append(new_patient)
 

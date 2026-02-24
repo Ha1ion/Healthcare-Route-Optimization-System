@@ -23,8 +23,9 @@ import {
   vrpRandomNearDepot,
   vrpRebuildRoutes,
   vrpResetSimulation,
-  getPatients,                   // <--- Added
-  vrpSetPatientsAndBuildRoutes   // <--- Added
+  getPatients,
+  createPatient,
+  vrpSetPatientsAndBuildRoutes
 } from '../services/api';
 
 import BottomPanel from '../components/BottomPanel';
@@ -195,7 +196,7 @@ const MapPage = () => {
         id: p.id,
         lat: p.lat,
         lon: p.lon,
-        emergency: 'normal',
+        emergency: (p.status || 'normal').toLowerCase(),
         name: p.name
       }));
 
@@ -266,18 +267,78 @@ const MapPage = () => {
     setShowDataPoints(!showDataPoints);
   };
 
-  // (Opsional) contoh: klik tombol untuk menambah emergency random dekat depot
-  const handleAddRandomEmergency = async () => {
+  // --- Emergency Modal State ---
+  const [showEmergencyModal, setShowEmergencyModal] = useState(false);
+  const [emergencyForm, setEmergencyForm] = useState({
+    name: '',
+    address: '',
+    lat: '',
+    lon: ''
+  });
+  const [submittingEmergency, setSubmittingEmergency] = useState(false);
+
+  const handleEmergencyChange = (e) => {
+    const { name, value } = e.target;
+    setEmergencyForm(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleManualEmergencySubmit = async (e) => {
+    e.preventDefault();
+    setSubmittingEmergency(true);
+    try {
+      // 1. Create in Postgres (DB)
+      const payload = {
+        name: emergencyForm.name,
+        address: emergencyForm.address,
+        status: 'Critical', // Forced critical for emergency button
+        lat: parseFloat(emergencyForm.lat),
+        lon: parseFloat(emergencyForm.lon)
+      };
+      const dbRes = await createPatient(payload);
+      const newDbId = dbRes.data.id;
+
+      // 2. Add to VRP (Dynamic Insertion)
+      await vrpAddEmergency(
+        payload.lat,
+        payload.lon,
+        'critical',
+        payload.name,
+        newDbId
+      );
+
+      // 3. Refresh State
+      const s = await vrpGetState();
+      setVrpState(s.data);
+
+      setShowEmergencyModal(false);
+      setEmergencyForm({ name: '', address: '', lat: '', lon: '' });
+      alert('緊急病患已新增並指派救護車！');
+
+    } catch (err) {
+      console.error('Gagal add emergency:', err);
+      alert('新增失敗: ' + err.message);
+    } finally {
+      setSubmittingEmergency(false);
+    }
+  };
+
+  // (Optional) Button handler now just opens modal
+  const handleOpenEmergencyModal = async () => {
+    // Optional: pre-fill with random locaion near depot for convenience?
+    // Or just leave empty. Let's pre-fill random for ease of demo if user wants
     try {
       const resp = await vrpRandomNearDepot();
       const { lat, lon } = resp.data;
-      await vrpAddEmergency(lat, lon, 'critical');
-      // force refresh state sekali
-      const s = await vrpGetState();
-      setVrpState(s.data);
-    } catch (err) {
-      console.error('Gagal add emergency:', err);
-    }
+      setEmergencyForm(prev => ({
+        ...prev,
+        lat: lat.toFixed(4),
+        lon: lon.toFixed(4),
+        name: `Emergency-${Math.floor(Math.random() * 1000)}`,
+        address: 'Unknown Location'
+      }));
+    } catch (e) { /* ignore */ }
+
+    setShowEmergencyModal(true);
   };
 
   // Ambil data VRP untuk digambar
@@ -383,7 +444,7 @@ const MapPage = () => {
           >
             <option value="all">Filter: All</option>
             <option value="critical">🔴 Critical</option>
-            <option value="urgent">🟠 Urgent</option>
+            <option value="urgent">🟡 Urgent</option>
             <option value="normal">🟢 Normal</option>
             <option value="patients">👥 Patients Only</option>
             <option value="cars">🚗 Cars Only</option>
@@ -435,15 +496,106 @@ const MapPage = () => {
 
         {/* Emergency Button */}
         <button
-          onClick={handleAddRandomEmergency}
+          onClick={handleOpenEmergencyModal}
           className="group relative bg-red-500 text-white p-3 rounded-xl shadow-lg shadow-red-200 hover:bg-red-600 transition-colors flex items-center justify-center"
         >
           <LuPlus className="w-5 h-5" />
           <span className="absolute right-14 top-1/2 -translate-y-1/2 bg-white/95 backdrop-blur-md text-gray-800 text-sm font-medium px-3 py-2 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 whitespace-nowrap pointer-events-none z-50 border border-gray-200 shadow-xl">
-            新增隨機緊急事件
+            新增緊急病患
           </span>
         </button>
       </div>
+
+      {/* Emergency Modal */}
+      {showEmergencyModal && (
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-red-50">
+              <h3 className="text-lg font-bold text-red-800 flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                Add Emergency Patient
+              </h3>
+              <button
+                onClick={() => setShowEmergencyModal(false)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleManualEmergencySubmit} className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                <input
+                  type="text"
+                  name="name"
+                  required
+                  value={emergencyForm.name}
+                  onChange={handleEmergencyChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all"
+                  placeholder="e.g. Critical Patient A"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                <input
+                  type="text"
+                  name="address"
+                  value={emergencyForm.address}
+                  onChange={handleEmergencyChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all"
+                  placeholder="Location description..."
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
+                  <input
+                    type="number"
+                    step="any"
+                    name="lat"
+                    required
+                    value={emergencyForm.lat}
+                    onChange={handleEmergencyChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Longitude</label>
+                  <input
+                    type="number"
+                    step="any"
+                    name="lon"
+                    required
+                    value={emergencyForm.lon}
+                    onChange={handleEmergencyChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowEmergencyModal(false)}
+                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingEmergency}
+                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium shadow-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {submittingEmergency ? 'Dispatching...' : 'Dispatch Ambulance'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Bottom Panel (Overlay) */}
       <BottomPanel
@@ -482,7 +634,7 @@ const MapPage = () => {
         {displayedPatients.map((p) => {
           const [lat, lon] = p.location;
           const emergency = p.emergency || 'normal';
-          const color = emergency === 'normal' ? 'green' : (emergency === 'urgent' ? 'orange' : 'red');
+          const color = emergency === 'normal' ? 'green' : (emergency === 'urgent' ? 'gold' : 'red');
           const etaInfo = getEtaForPatient(p.id);
 
           return (
